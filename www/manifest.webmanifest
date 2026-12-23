@@ -1,0 +1,19 @@
+{
+  "name": "Crestline GP 3D",
+  "short_name": "Crestline GP",
+  "description": "Forza-grade 3D Formula racing at Spa-Francorchamps, Mount Panorama & Circuit de Monaco.",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#0b1018",
+  "theme_color": "#0b1018",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
