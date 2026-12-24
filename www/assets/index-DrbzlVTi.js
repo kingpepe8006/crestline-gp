@@ -25956,7 +25956,7 @@ const _TRK = {
     eyebrow: "BELGIAN GRAND PRIX · ARDENNES",
     sub: "CRESTLINE GP · BELGIUM",
     cardMeta: "4.87 KM · 18 TURNS · BELGIUM",
-    cardImg: "./assets/tracks/spa/ui/track_card_spa.webp",
+    cardImg: "./assets/tracks/spa/ui/banner_spa.webp",
     pbKey: "spa_3d_pb_v1",
     pts: Zg,
     wc: wc,
@@ -26012,7 +26012,7 @@ const _TRK = {
     eyebrow: "MOUNT PANORAMA · BATHURST, NSW",
     sub: "CRESTLINE GP · AUSTRALIA",
     cardMeta: "6.21 KM · 23 TURNS · AUSTRALIA",
-    cardImg: "./assets/tracks/bathurst/ui/track_card_bathurst.webp",
+    cardImg: "./assets/tracks/bathurst/ui/banner_bathurst.webp",
     pbKey: "crestline_pb_bathurst_v1",
     pts: _ZgB,
     wc: [0.34, 0.585],
@@ -26071,7 +26071,7 @@ const _TRK = {
     eyebrow: "MONACO GRAND PRIX · MONTE-CARLO",
     sub: "CRESTLINE GP · MONACO",
     cardMeta: "3.34 KM · 19 TURNS · MONACO",
-    cardImg: "./assets/tracks/monaco/ui/track_card_monaco.webp",
+    cardImg: "./assets/tracks/monaco/ui/banner_monaco.webp",
     pbKey: "crestline_pb_monaco_v1",
     pts: _ZgM,
     wc: [0.325, 0.755],
@@ -27064,9 +27064,9 @@ function Pc(i, t) {
   for (let u = 0; u <= n; u++) {
     const d = e[u % n],
       p = t < 0 ? d.runoffLeft : d.runoffRight,
-      g = t * (d.width * 0.5 + (_isM ? 0.42 : 0.08)),
-      v = t * (d.width * 0.5 + Math.max(2.5, p) + 0.5),
-      m = Ge(d, g, _isM ? -0.065 : -0.025),
+      g = t * (d.width * 0.5 - 0.25),
+      v = t * (d.width * 0.5 + Math.max(2.5, p) + 1.5),
+      m = Ge(d, g, -0.025),
       f = Ge(d, v, _isM ? -0.12 : -0.14),
       x = (u / n) * (i.length / 12),
       M = !_isM && $s(d.u, l),
@@ -27251,10 +27251,10 @@ function Ic(i, t) {
           x = Math.max(2.5, t < 0 ? f.runoffLeft : f.runoffRight),
           M = t * (f.width * 0.5 + x),
           _ = M - t * r,
-          C = Ge(f, _, -0.05),
+          C = Ge(f, _, -0.2),
           P = Ge(f, _, o),
           R = Ge(f, M, o),
-          D = Ge(f, M, -0.05),
+          D = Ge(f, M, -0.2),
           y = (m * (i.length / n)) / 4.2;
         (a.push(C.x, C.y, C.z, P.x, P.y, P.z, R.x, R.y, R.z, D.x, D.y, D.z),
           l.push(y, 0, y, 1, y, 1, y, 0));
@@ -38889,6 +38889,7 @@ function Dv(i, t) {
       group: e,
       update: tt,
       setStartLights: V,
+      _monPack: typeof _monPack !== "undefined" ? _monPack : null,
       setWeather: j,
       setQuality: _sq,
       setFlagMode: (fm) => {
@@ -41748,13 +41749,11 @@ class Kv {
       h = this.drsAvailable && (c || this.touchDrsToggled),
       _ers =
         this.ersPointers.size > 0 ||
-        this.pressedKeys.has("KeyQ") ||
-        this.pressedKeys.has("KeyR") ||
+        this.pressedKeys.has("KeyX") ||
         _gpErs,
       _rear =
         this.rearPointers.size > 0 ||
         this.pressedKeys.has("KeyB") ||
-        this.pressedKeys.has("KeyC") ||
         _gpRear;
     return (
       this.updatePedalVisuals(r, e, h),
@@ -43294,7 +43293,7 @@ class n_ {
         const t = this.getAudioContextCtor();
         if (!t) return;
         try {
-          ((this.ctx = new t()), this.buildGraph(this.ctx));
+          ((this.ctx = new t({ latencyHint: "playback" })), this.buildGraph(this.ctx));
         } catch {
           this.ctx = null;
           return;
@@ -43307,6 +43306,8 @@ class n_ {
   }
   buildGraph(t) {
     ((this.noiseBuffer = Gc(t, 2, !1)), (this.pinkNoiseBuffer = Gc(t, 3, !0)));
+    const _lim = t.createDynamicsCompressor();
+    ((_lim.threshold.value = -16), (_lim.ratio.value = 6), (_lim.attack.value = 0.003), (_lim.release.value = 0.05));
     const e = t.createDynamicsCompressor();
     ((e.threshold.value = -14),
       (e.knee.value = 18),
@@ -43314,9 +43315,9 @@ class n_ {
       (e.attack.value = 0.005),
       (e.release.value = 0.12),
       (this.masterGain = t.createGain()),
-      (this.masterGain.gain.value = this.muted || this.paused ? 0 : 0.62),
+      (this.masterGain.gain.value = this.muted || this.paused ? 0 : 0.55 * this.volMaster),
       this.masterGain.connect(e),
-      e.connect(t.destination));
+      e.connect(_lim), _lim.connect(t.destination));
     ((this.engineerGain = t.createGain()),
       (this.engineerGain.gain.value = this.volEngineer),
       this.engineerGain.connect(this.masterGain));
@@ -43425,7 +43426,7 @@ class n_ {
     const v = t.createGain();
     ((v.gain.value = 0.5),
       (this.kerbLfo = t.createOscillator()),
-      (this.kerbLfo.type = "square"),
+      (this.kerbLfo.type = "sine"),
       (this.kerbLfo.frequency.value = 18));
     const m = t.createGain();
     ((m.gain.value = 0.5),
@@ -43506,7 +43507,7 @@ class n_ {
   syncMasterGain() {
     if (!this.ctx || !this.masterGain) return;
     const t = this.ctx.currentTime,
-      e = this.muted || this.paused ? 0 : 0.62 * this.volMaster;
+      e = this.muted || this.paused ? 0 : 0.55 * this.volMaster;
     this.masterGain.gain.setTargetAtTime(e, t, 0.04);
   }
   setMuted(t) {
@@ -43789,7 +43790,7 @@ class n_ {
       }
     } else if (this.engineOscMain) {
       const n = this.engineOscMain.frequency.value;
-      this.engineOscMain.frequency.setValueAtTime(Math.min(1300, n * 1.18), e);
+      this.engineOscMain.frequency.setTargetAtTime(Math.min(1300, n * 1.18), e, 0.015);
     }
   }
   playCollision(t = 0.6) {
@@ -44823,9 +44824,7 @@ class v_ {
       (this.personalBest = p_(this.selectedTrackId)),
       (this.selectedTeamId = Ds[0]?.id ?? "ardennes"));
     const _sysDpr = window.devicePixelRatio || 1,
-      _useAA =
-        this.settings.graphicsPreset === "high" ||
-        (this.settings.graphicsPreset !== "saver" && _sysDpr < 2);
+      _useAA = this.settings.graphicsPreset === "high";
     ((this.renderer = new $g({
       canvas: this.canvas,
       antialias: _useAA,
@@ -44862,18 +44861,7 @@ class v_ {
       (this._compDip = 0),
       (this._skidAccum = 0),
       (this._finishOrbit = 0),
-      (this.maxPixelRatio = Math.min(
-        _sysDpr,
-        this.settings.graphicsPreset === "saver"
-          ? 1
-          : this.settings.graphicsPreset === "high"
-            ? _isMidGpu
-              ? 1.45
-              : 1.85
-            : _isMidGpu
-              ? 1.1
-              : 1.25,
-      )),
+      (this.maxPixelRatio = Math.min(_sysDpr, this._pixelCap(this.settings.graphicsPreset))),
       (this.currentPixelRatio = this.maxPixelRatio),
       this.renderer.setPixelRatio(this.currentPixelRatio),
       (this.scene = new gd()),
@@ -44998,16 +44986,7 @@ class v_ {
   applyGraphicsPreset() {
     const _pr = this.settings.graphicsPreset || "balanced",
       _sysDpr = window.devicePixelRatio || 1,
-      _cap =
-        _pr === "saver"
-          ? 1
-          : _pr === "high"
-            ? _isMidGpu
-              ? 1.45
-              : 1.85
-            : _isMidGpu
-              ? 1.1
-              : 1.25;
+      _cap = this._pixelCap(_pr);
     this.maxPixelRatio = Math.min(_sysDpr, _cap);
     this.currentPixelRatio = Math.min(
       this.currentPixelRatio,
@@ -45063,7 +45042,7 @@ class v_ {
         this.rafId = null;
         return;
       }
-      const _cap = this.settings.fpsCap || 60,
+      const _cap = this.phase === "menu" ? Math.min(30, this.settings.fpsCap || 60) : this.settings.fpsCap || 60,
         _minDt = 1e3 / _cap - 1.2;
       if (e - this._lastRenderMs < _minDt) {
         this.rafId = requestAnimationFrame(t);
@@ -45102,7 +45081,7 @@ class v_ {
     this.clearCars();
     const e = this.getOrderedTeams(),
       n = !t && (this.mode === "timetrial" || this.mode === "practice"),
-      s = n ? 1 : e.length,
+      s = n || t ? 1 : e.length,
       r = n ? 0 : 4,
       o = [];
     let a = 1;
@@ -45149,6 +45128,20 @@ class v_ {
       (this.entities.push(m), c.isPlayer && (this.playerEntity = m));
     }
     ((this.camInitialized = !1), this.updateStandings());
+  }
+  _pixelCap(pr) {
+    const _p = pr || this.settings.graphicsPreset || "balanced";
+    const _base = _p === "saver" ? 1.0 : _p === "high" ? 1.35 : 1.15;
+    return _base * (this.settings.resScale || 1);
+  }
+  _updateMonacoSea() {
+    if (this.track?.id !== "monaco" || !this.envHandle?.group) return;
+    const _ps = this.playerEntity?.state;
+    if (!_ps) return;
+    const _sea = this._monSea || (this._monSea = this.envHandle.group.getObjectByName("MonacoSeaPlane"));
+    if (!_sea) return;
+    const _u = this.track.sampleAtS(_ps.s)?.u ?? 0;
+    _sea.visible = !(_u >= 0.485 && _u <= 0.605);
   }
   enterMenuMode() {
     ((this.phase = "menu"),
@@ -45267,17 +45260,30 @@ class v_ {
       if (typeof document > "u") return;
       let el = document.getElementById("track-loading-overlay");
       if (!show) {
-        el && (el.style.display = "none");
+        if (el) {
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
+          setTimeout(() => {
+            if (el.style.opacity === "0") el.style.display = "none";
+          }, 450);
+        }
         return;
       }
       if (!el) {
         el = document.createElement("div");
         el.id = "track-loading-overlay";
+        el.style.transition = "opacity 450ms ease";
         el.innerHTML =
           '<div class="tlo-box"><div class="tlo-title">LOADING CIRCUIT</div><div class="tlo-sub"></div><div class="tlo-bar"><div class="tlo-fill"></div></div></div>';
         document.body.appendChild(el);
       }
       el.style.display = "flex";
+      el.style.opacity = "1";
+      el.style.pointerEvents = "auto";
+      const _bannerSrc = _TRK[this.selectedTrackId]?.cardImg;
+      el.style.background = _bannerSrc
+        ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.85)), url("${_bannerSrc}") center center / cover no-repeat`
+        : "";
       const sb = el.querySelector(".tlo-sub"),
         fl = el.querySelector(".tlo-fill");
       sb && (sb.textContent = label || "");
@@ -45324,6 +45330,10 @@ class v_ {
       _disposeTree(this.trackHandle.group);
       this.trackHandle = null;
     }
+    if (this.track && this.track.id === "monaco" && this.envHandle?._monPack) {
+      try { this.envHandle._monPack.dispose(); } catch {}
+    }
+    this._monSea = null;
     if (this.envHandle) {
       this.scene.remove(this.envHandle.group);
       _disposeTree(this.envHandle.group);
@@ -45411,6 +45421,12 @@ class v_ {
       else this.renderer.compile(this.scene, this.camera);
     } catch {}
     _perf.phases.shaderMs = +(_tm() - _t0).toFixed(2);
+    _perf.totalMs = +(_tm() - _tStart).toFixed(2);
+    try {
+      this.renderer.compile(this.scene, this.camera);
+      this.renderer.render(this.scene, this.camera);
+    } catch {}
+    await this._yieldFrame();
     _perf.totalMs = +(_tm() - _tStart).toFixed(2);
     this._lastSwitchPerf = _perf;
     this._setSwitchOverlay(!1, "", 100);
@@ -45548,6 +45564,7 @@ class v_ {
       );
     }
     this.updateCamera(t, !1);
+    this._updateMonacoSea();
     const _ps = this.playerEntity?.state;
     if (_ps && this.phase === "racing") {
       const _lock = _ps.brake > 0.65 && _ps.speed > 18,

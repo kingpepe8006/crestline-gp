@@ -91,7 +91,7 @@ class n_ {
         const t = this.getAudioContextCtor();
         if (!t) return;
         try {
-          ((this.ctx = new t()), this.buildGraph(this.ctx));
+          ((this.ctx = new t({ latencyHint: "playback" })), this.buildGraph(this.ctx));
         } catch {
           this.ctx = null;
           return;
@@ -104,6 +104,8 @@ class n_ {
   }
   buildGraph(t) {
     ((this.noiseBuffer = Gc(t, 2, !1)), (this.pinkNoiseBuffer = Gc(t, 3, !0)));
+    const _lim = t.createDynamicsCompressor();
+    ((_lim.threshold.value = -16), (_lim.ratio.value = 6), (_lim.attack.value = 0.003), (_lim.release.value = 0.05));
     const e = t.createDynamicsCompressor();
     ((e.threshold.value = -14),
       (e.knee.value = 18),
@@ -111,9 +113,9 @@ class n_ {
       (e.attack.value = 0.005),
       (e.release.value = 0.12),
       (this.masterGain = t.createGain()),
-      (this.masterGain.gain.value = this.muted || this.paused ? 0 : 0.62),
+      (this.masterGain.gain.value = this.muted || this.paused ? 0 : 0.55 * this.volMaster),
       this.masterGain.connect(e),
-      e.connect(t.destination));
+      e.connect(_lim), _lim.connect(t.destination));
     ((this.engineerGain = t.createGain()),
       (this.engineerGain.gain.value = this.volEngineer),
       this.engineerGain.connect(this.masterGain));
@@ -222,7 +224,7 @@ class n_ {
     const v = t.createGain();
     ((v.gain.value = 0.5),
       (this.kerbLfo = t.createOscillator()),
-      (this.kerbLfo.type = "square"),
+      (this.kerbLfo.type = "sine"),
       (this.kerbLfo.frequency.value = 18));
     const m = t.createGain();
     ((m.gain.value = 0.5),
@@ -303,7 +305,7 @@ class n_ {
   syncMasterGain() {
     if (!this.ctx || !this.masterGain) return;
     const t = this.ctx.currentTime,
-      e = this.muted || this.paused ? 0 : 0.62 * this.volMaster;
+      e = this.muted || this.paused ? 0 : 0.55 * this.volMaster;
     this.masterGain.gain.setTargetAtTime(e, t, 0.04);
   }
   setMuted(t) {
@@ -586,7 +588,7 @@ class n_ {
       }
     } else if (this.engineOscMain) {
       const n = this.engineOscMain.frequency.value;
-      this.engineOscMain.frequency.setValueAtTime(Math.min(1300, n * 1.18), e);
+      this.engineOscMain.frequency.setTargetAtTime(Math.min(1300, n * 1.18), e, 0.015);
     }
   }
   playCollision(t = 0.6) {

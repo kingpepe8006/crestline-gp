@@ -177,9 +177,9 @@ function Pc(i, t) {
   for (let u = 0; u <= n; u++) {
     const d = e[u % n],
       p = t < 0 ? d.runoffLeft : d.runoffRight,
-      g = t * (d.width * 0.5 + (_isM ? 0.42 : 0.08)),
-      v = t * (d.width * 0.5 + Math.max(2.5, p) + 0.5),
-      m = Ge(d, g, _isM ? -0.065 : -0.025),
+      g = t * (d.width * 0.5 - 0.25),
+      v = t * (d.width * 0.5 + Math.max(2.5, p) + 1.5),
+      m = Ge(d, g, -0.025),
       f = Ge(d, v, _isM ? -0.12 : -0.14),
       x = (u / n) * (i.length / 12),
       M = !_isM && $s(d.u, l),
@@ -364,10 +364,10 @@ function Ic(i, t) {
           x = Math.max(2.5, t < 0 ? f.runoffLeft : f.runoffRight),
           M = t * (f.width * 0.5 + x),
           _ = M - t * r,
-          C = Ge(f, _, -0.05),
+          C = Ge(f, _, -0.2),
           P = Ge(f, _, o),
           R = Ge(f, M, o),
-          D = Ge(f, M, -0.05),
+          D = Ge(f, M, -0.2),
           y = (m * (i.length / n)) / 4.2;
         (a.push(C.x, C.y, C.z, P.x, P.y, P.z, R.x, R.y, R.z, D.x, D.y, D.z),
           l.push(y, 0, y, 1, y, 1, y, 0));

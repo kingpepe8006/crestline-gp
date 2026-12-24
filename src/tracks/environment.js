@@ -3712,6 +3712,7 @@ function Dv(i, t) {
       group: e,
       update: tt,
       setStartLights: V,
+      _monPack: typeof _monPack !== "undefined" ? _monPack : null,
       setWeather: j,
       setQuality: _sq,
       setFlagMode: (fm) => {

@@ -778,13 +778,11 @@ class Kv {
       h = this.drsAvailable && (c || this.touchDrsToggled),
       _ers =
         this.ersPointers.size > 0 ||
-        this.pressedKeys.has("KeyQ") ||
-        this.pressedKeys.has("KeyR") ||
+        this.pressedKeys.has("KeyX") ||
         _gpErs,
       _rear =
         this.rearPointers.size > 0 ||
         this.pressedKeys.has("KeyB") ||
-        this.pressedKeys.has("KeyC") ||
         _gpRear;
     return (
       this.updatePedalVisuals(r, e, h),

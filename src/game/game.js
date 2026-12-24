@@ -77,9 +77,7 @@ class v_ {
       (this.personalBest = p_(this.selectedTrackId)),
       (this.selectedTeamId = Ds[0]?.id ?? "ardennes"));
     const _sysDpr = window.devicePixelRatio || 1,
-      _useAA =
-        this.settings.graphicsPreset === "high" ||
-        (this.settings.graphicsPreset !== "saver" && _sysDpr < 2);
+      _useAA = this.settings.graphicsPreset === "high";
     ((this.renderer = new $g({
       canvas: this.canvas,
       antialias: _useAA,
@@ -116,18 +114,7 @@ class v_ {
       (this._compDip = 0),
       (this._skidAccum = 0),
       (this._finishOrbit = 0),
-      (this.maxPixelRatio = Math.min(
-        _sysDpr,
-        this.settings.graphicsPreset === "saver"
-          ? 1
-          : this.settings.graphicsPreset === "high"
-            ? _isMidGpu
-              ? 1.45
-              : 1.85
-            : _isMidGpu
-              ? 1.1
-              : 1.25,
-      )),
+      (this.maxPixelRatio = Math.min(_sysDpr, this._pixelCap(this.settings.graphicsPreset))),
       (this.currentPixelRatio = this.maxPixelRatio),
       this.renderer.setPixelRatio(this.currentPixelRatio),
       (this.scene = new gd()),
@@ -252,16 +239,7 @@ class v_ {
   applyGraphicsPreset() {
     const _pr = this.settings.graphicsPreset || "balanced",
       _sysDpr = window.devicePixelRatio || 1,
-      _cap =
-        _pr === "saver"
-          ? 1
-          : _pr === "high"
-            ? _isMidGpu
-              ? 1.45
-              : 1.85
-            : _isMidGpu
-              ? 1.1
-              : 1.25;
+      _cap = this._pixelCap(_pr);
     this.maxPixelRatio = Math.min(_sysDpr, _cap);
     this.currentPixelRatio = Math.min(
       this.currentPixelRatio,
@@ -317,7 +295,7 @@ class v_ {
         this.rafId = null;
         return;
       }
-      const _cap = this.settings.fpsCap || 60,
+      const _cap = this.phase === "menu" ? Math.min(30, this.settings.fpsCap || 60) : this.settings.fpsCap || 60,
         _minDt = 1e3 / _cap - 1.2;
       if (e - this._lastRenderMs < _minDt) {
         this.rafId = requestAnimationFrame(t);
@@ -356,7 +334,7 @@ class v_ {
     this.clearCars();
     const e = this.getOrderedTeams(),
       n = !t && (this.mode === "timetrial" || this.mode === "practice"),
-      s = n ? 1 : e.length,
+      s = n || t ? 1 : e.length,
       r = n ? 0 : 4,
       o = [];
     let a = 1;
@@ -403,6 +381,20 @@ class v_ {
       (this.entities.push(m), c.isPlayer && (this.playerEntity = m));
     }
     ((this.camInitialized = !1), this.updateStandings());
+  }
+  _pixelCap(pr) {
+    const _p = pr || this.settings.graphicsPreset || "balanced";
+    const _base = _p === "saver" ? 1.0 : _p === "high" ? 1.35 : 1.15;
+    return _base * (this.settings.resScale || 1);
+  }
+  _updateMonacoSea() {
+    if (this.track?.id !== "monaco" || !this.envHandle?.group) return;
+    const _ps = this.playerEntity?.state;
+    if (!_ps) return;
+    const _sea = this._monSea || (this._monSea = this.envHandle.group.getObjectByName("MonacoSeaPlane"));
+    if (!_sea) return;
+    const _u = this.track.sampleAtS(_ps.s)?.u ?? 0;
+    _sea.visible = !(_u >= 0.485 && _u <= 0.605);
   }
   enterMenuMode() {
     ((this.phase = "menu"),
@@ -521,17 +513,30 @@ class v_ {
       if (typeof document > "u") return;
       let el = document.getElementById("track-loading-overlay");
       if (!show) {
-        el && (el.style.display = "none");
+        if (el) {
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
+          setTimeout(() => {
+            if (el.style.opacity === "0") el.style.display = "none";
+          }, 450);
+        }
         return;
       }
       if (!el) {
         el = document.createElement("div");
         el.id = "track-loading-overlay";
+        el.style.transition = "opacity 450ms ease";
         el.innerHTML =
           '<div class="tlo-box"><div class="tlo-title">LOADING CIRCUIT</div><div class="tlo-sub"></div><div class="tlo-bar"><div class="tlo-fill"></div></div></div>';
         document.body.appendChild(el);
       }
       el.style.display = "flex";
+      el.style.opacity = "1";
+      el.style.pointerEvents = "auto";
+      const _bannerSrc = _TRK[this.selectedTrackId]?.cardImg;
+      el.style.background = _bannerSrc
+        ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.85)), url("${_bannerSrc}") center center / cover no-repeat`
+        : "";
       const sb = el.querySelector(".tlo-sub"),
         fl = el.querySelector(".tlo-fill");
       sb && (sb.textContent = label || "");
@@ -578,6 +583,10 @@ class v_ {
       _disposeTree(this.trackHandle.group);
       this.trackHandle = null;
     }
+    if (this.track && this.track.id === "monaco" && this.envHandle?._monPack) {
+      try { this.envHandle._monPack.dispose(); } catch {}
+    }
+    this._monSea = null;
     if (this.envHandle) {
       this.scene.remove(this.envHandle.group);
       _disposeTree(this.envHandle.group);
@@ -665,6 +674,12 @@ class v_ {
       else this.renderer.compile(this.scene, this.camera);
     } catch {}
     _perf.phases.shaderMs = +(_tm() - _t0).toFixed(2);
+    _perf.totalMs = +(_tm() - _tStart).toFixed(2);
+    try {
+      this.renderer.compile(this.scene, this.camera);
+      this.renderer.render(this.scene, this.camera);
+    } catch {}
+    await this._yieldFrame();
     _perf.totalMs = +(_tm() - _tStart).toFixed(2);
     this._lastSwitchPerf = _perf;
     this._setSwitchOverlay(!1, "", 100);
@@ -802,6 +817,7 @@ class v_ {
       );
     }
     this.updateCamera(t, !1);
+    this._updateMonacoSea();
     const _ps = this.playerEntity?.state;
     if (_ps && this.phase === "racing") {
       const _lock = _ps.brake > 0.65 && _ps.speed > 18,
