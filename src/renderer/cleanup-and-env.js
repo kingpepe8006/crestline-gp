@@ -1,4 +1,4 @@
-// Disposing 3D objects, environment map
+// renderer/cleanup-and-env.js
 function m_(i, tid = "spa") {
   try {
     const k = (_TRK[tid] || _TRK.spa).pbKey;

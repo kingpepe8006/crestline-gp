@@ -1,4 +1,4 @@
-// Three.js library (third party, rarely edited)
+// vendor/three.js
 var Gh = Object.defineProperty;
 var Hh = (i, t, e) =>
   t in i
@@ -24918,7 +24918,7 @@ class $g {
   }
 }
 
-// GPU tier detection, shared textures, clearcoat, static mesh merging
+// renderer/gpu-helpers.js
 const _sharedTexLoader = new Rh(),
   _carTexCache = new Map();
 let _cloudNoiseTex = null,
@@ -25132,7 +25132,7 @@ function _mkSampleScratch() {
   };
 }
 
-// Spa-Francorchamps: spline points, corners, zones
+// tracks/spa/spa-layout.js
 const Zg = [
     [-312, 24.2, 44],
     [-368, 22.6, -34],
@@ -25409,7 +25409,7 @@ function Ac(i, t) {
   return n;
 }
 
-// Mount Panorama: spline points, corners, zones
+// tracks/bathurst/bathurst-layout.js
 const _ZgB = [
     [341.4, 1.8, -933.0],
     [214.6, 4.0, -951.0],
@@ -25690,7 +25690,7 @@ const _ZgM = [
   [-30.01, 3.15, 56.43],
 ];
 
-// Monaco: spline points, corners, zones, coastline, land elevation
+// tracks/monaco/monaco-layout.js
 const _FoM = [
   {
     "number": "1",
@@ -25947,7 +25947,7 @@ function _monIsSea(x, z) {
   return !_monInPoly(x, z, _TRK_MON_COAST);
 }
 
-// _TRK: track definitions (names, banner images, laps, textures)
+// tracks/track-list.js
 const _TRK = {
   spa: {
     id: "spa",
@@ -26140,7 +26140,7 @@ const _TRK = {
   },
 };
 
-// Track spline sampling and width/runoff math (all tracks)
+// tracks/common/spline.js
 function ev(tid = "spa") {
   const _td = _TRK[tid] || _TRK.spa,
     _Ie = _td.Ie,
@@ -26885,7 +26885,7 @@ const Oh = [
     [0.952, 0.982],
   ];
 
-// Road, kerb, runoff (Pc) and barrier (Ic) meshes (all tracks; _isM = Monaco)
+// tracks/common/road-mesh.js
 function Ge(i, t, e = 0) {
   return i.pos.clone().addScaledVector(i.right, t).addScaledVector(i.up, e);
 }
@@ -27433,7 +27433,7 @@ function _monLandElev(X, y, n) {
   return { ft, dist: $, G, _inHb };
 }
 
-// Terrain height and painted road textures
+// tracks/common/track-textures.js
 function mv(i) {
   const _isB = i.id === "bathurst",
     _isM = i.id === "monaco",
@@ -27577,6 +27577,7 @@ function mv(i) {
     C.setAttribute("uv", new qe(x, 2)),
     C.setAttribute("color", new qe(M, 3)),
     C.setIndex(_),
+    (C.userData.terrainGrid = { c, h, u, d, p, g, v }),
     C.computeVertexNormals());
   const P = C.getAttribute("normal");
   for (let R = 0; R < P.count; R++) {
@@ -27714,7 +27715,7 @@ function _mkDrsChevronTex() {
   return t;
 }
 
-// Cloud shadow and puddle shader hook
+// renderer/cloud-puddle.js
 function _hookCloudPuddle(mat, uTime, uStr, uWet, key, doPuddle) {
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = (sh) => {
@@ -27747,9 +27748,8 @@ function _hookCloudPuddle(mat, uTime, uStr, uWet, key, doPuddle) {
   };
 }
 
-// gv(): builds the road and terrain for the selected track
-let _cloudSkip = false;
-function gv(i) {
+// tracks/common/build-track.js
+function gv(i, _gpPreset = "balanced") {
   const _td = i.def || _TRK.spa,
     _tx = _td.textures,
     _b0 = _getBn(i.id, "dry"),
@@ -28252,8 +28252,10 @@ function gv(i) {
   const _uCT = { value: 0 },
     _uCS = { value: 0.55 },
     _uWT = { value: 0 };
-  if (!_cloudSkip) _hookCloudPuddle(s, _uCT, _uCS, _uWT, "spa-road-cp", !0);
-  if (!_cloudSkip) _hookCloudPuddle(mt, _uCT, _uCS, _uWT, "spa-terr-cp", !1);
+  if (_gpPreset !== "saver") {
+    if (_gpPreset !== "saver") _hookCloudPuddle(s, _uCT, _uCS, _uWT, "spa-road-cp", !0);
+    if (_gpPreset !== "saver") _hookCloudPuddle(mt, _uCT, _uCS, _uWT, "spa-terr-cp", !1);
+  }
   const _stM = new Yt({
       map: _mkSpaStencilTex(_td.stencilText),
       transparent: !0,
@@ -28411,7 +28413,7 @@ function gv(i) {
   };
 }
 
-// Sky and weather colours per track
+// renderer/sky-presets.js
 const Bo = {
   dry: {
     zenith: new Mt("#2c5d99"),
@@ -28736,7 +28738,7 @@ const _BoM = {
 const _getBo = (tid, w) =>
   (tid === "bathurst" ? _BoB : tid === "monaco" ? _BoM : Bo)[w] || Bo.dry;
 
-// Procedural textures and geometry for trackside scenery
+// tracks/common/scenery-kit.js
 function Ss(i) {
   let t = i >>> 0;
   return () => {
@@ -29438,7 +29440,7 @@ function Ho(i, t, e) {
   );
 }
 
-// Wind/crowd shaders, sky dome, rain
+// renderer/sky-and-rain.js
 function Vo(i, t, e, n, s) {
   ((i.customProgramCacheKey = () => s),
     (i.onBeforeCompile = (r) => {
@@ -29682,7 +29684,7 @@ function Lv(i = 2500) {
   );
 }
 
-// Monaco glow and LED panel textures
+// tracks/monaco/monaco-textures.js
 function _mkRadialGlowTex(innerCol, midCol, anamorphic = !1) {
   const c = document.createElement("canvas");
   c.width = 128;
@@ -29723,10 +29725,7 @@ function _mkLedPanelTex() {
   const t = new Ye(c);
   t.colorSpace = Oe;
   return t;
-}
-
-// Monaco buildings, harbour, tunnel furniture
-/**
+} /**
  * Monaco 3D Assets Pack — Mali-G57 MC2 Optimized Builder Module
  * Converts all 26 Monaco 3D assets into a self-contained factory:
  *   _createMonacoAssetPack(T, mergeStaticGroup, sharedTextures)
@@ -29739,6 +29738,8 @@ function _mkLedPanelTex() {
  * - mergeStaticGroup(group, keepSet) applied to every heavy landmark/asset
  * - placeOnGround(obj, groundFn, x, z, sinkM = 2.0) with -4m hillside skirts
  */
+
+// tracks/monaco/monaco-scenery.js
 function _createMonacoAssetPack(T, mergeStaticGroup, sharedTextures) {
   "use strict";
   sharedTextures = sharedTextures || {};
@@ -35176,11 +35177,43 @@ function _createMonacoAssetPack(T, mergeStaticGroup, sharedTextures) {
   };
 }
 
-// Dv(): scenery for Spa, Bathurst and Monaco (foliage, stands, lights)
+// tracks/environment.js
 function Dv(i, t) {
   const _isB = t.id === "bathurst",
     _isM = t.id === "monaco",
     e = new Re();
+  let _envMonPack = null,
+    _monSeaMesh = null;
+  const _terrGeo = (() => {
+    let _f = null;
+    i.traverse((o) => {
+      if (!_f && o.isMesh && o.geometry && o.geometry.userData && o.geometry.userData.terrainGrid) _f = o.geometry;
+    });
+    return _f;
+  })();
+  const _gy = (x, z) => {
+    const _tg = _terrGeo && !_isM ? _terrGeo.userData.terrainGrid : null;
+    if (!_tg) return ko(x, z, r, _isB, _isM);
+    const _pos = _terrGeo.getAttribute("position");
+    const fx = ((x - _tg.c) / (_tg.h - _tg.c)) * _tg.p,
+      fz = ((z - _tg.u) / (_tg.d - _tg.u)) * _tg.g;
+    if (fx < 0 || fz < 0 || fx > _tg.p || fz > _tg.g) return ko(x, z, r, _isB, _isM);
+    const i0 = Math.min(_tg.p - 1, Math.floor(fx)),
+      j0 = Math.min(_tg.g - 1, Math.floor(fz)),
+      tx = fx - i0,
+      tz = fz - j0;
+    const hAt = (a, b) => _pos.getY(b * _tg.v + a);
+    return (
+      (hAt(i0, j0) * (1 - tx) + hAt(i0 + 1, j0) * tx) * (1 - tz) +
+      (hAt(i0, j0 + 1) * (1 - tx) + hAt(i0 + 1, j0 + 1) * tx) * tz
+    );
+  };
+  const _cullSectors = Array.from({ length: 20 }, (_, si) => {
+    const g = new Re();
+    g.name = `Sector_${si}`;
+    return g;
+  });
+  for (let _si = 0; _si < 20; _si++) e.add(_cullSectors[_si]);
   ((e.name = _isB
     ? "BathurstEnvironment"
     : _isM
@@ -36503,6 +36536,22 @@ function Dv(i, t) {
       stoneTex: _monStoneTex,
       limestoneTex: _monLimeTex,
     });
+    _envMonPack = _monPack;
+    const _monTexList = [
+      _monFacTex,
+      _monTowerTex,
+      _monTownTex,
+      _monRoofTex,
+      _monStoneTex,
+      _monLimeTex,
+    ];
+    _monPack.dispose = () => {
+      for (const _tx of _monTexList) {
+        try {
+          _tx && _tx.dispose && _tx.dispose();
+        } catch {}
+      }
+    };
     const _mb = _monPack.builders,
       _pog = _monPack.placeOnGround;
     const _monGroundY = (gx, gz) => _monLandElev(gx, gz, r).ft;
@@ -36728,6 +36777,7 @@ function Dv(i, t) {
       _sea.name = "MonacoSeaPlane";
       _sea.rotation.x = -Math.PI / 2;
       _sea.position.set(950, -0.15, 220);
+      _monSeaMesh = _sea;
       e.add(_sea);
     }
     // Port Hercule Stone Quays along _hbPoly + 54 Instanced Yachts
@@ -37617,6 +37667,11 @@ function Dv(i, t) {
       const _cityGrp = new Re();
       _cityGrp.name = "MonacoCity500";
       _cityGrp.userData.buildingCount = _bSpecs500.length;
+      const _citySec = Array.from({ length: 20 }, (_, si) => {
+        const g = new Re();
+        g.name = `MonacoCity_S${si}`;
+        return g;
+      });
       let _cSeed = 20250525;
       const _cRnd = () => (
         (_cSeed = (_cSeed * 1664525 + 1013904223) >>> 0),
@@ -37665,16 +37720,25 @@ function Dv(i, t) {
           bg.add(pM);
         }
         _pog(bg, _monGroundY, cx, cz, 2.0);
-        _cityGrp.add(bg);
+        const _bns = t.findNearestS(new L(cx, 0, cz));
+        const _bsi = Math.max(
+          0,
+          Math.min(19, Math.floor((_bns / t.length) * 20)),
+        );
+        _citySec[_bsi].add(bg);
       }
-      _mergeStaticGroup(_cityGrp, new Set());
-      _cityGrp.traverse((o) => {
-        if (o.isMesh) {
-          o.castShadow = !1;
-          o.receiveShadow = !0;
+      for (let _si = 0; _si < 20; _si++) {
+        if (_citySec[_si].children.length > 0) {
+          _mergeStaticGroup(_citySec[_si], new Set());
+          _citySec[_si].traverse((o) => {
+            if (o.isMesh) {
+              o.castShadow = !1;
+              o.receiveShadow = !0;
+            }
+          });
+          _cullSectors[_si].add(_citySec[_si]);
         }
-      });
-      e.add(_cityGrp);
+      }
       // Trackside safety props, promenade sidewalks & Riviera palms/cypresses (clear of sea & pit)
       for (const _su of [0.074, 0.225, 0.318, 0.63, 0.79, 0.848]) {
         const _spProps = _mb.buildTracksideSafetyProps();
@@ -38057,7 +38121,7 @@ function Dv(i, t) {
           break;
         }
       if (ve) continue;
-      const he = ko(Ce, we, r, _isB, _isM),
+      const he = _gy(Ce, we),
         ae = new Re();
       (ae.position.set(Ce, he, we), (ae.rotation.y = n() * Math.PI * 2));
       const Ne = 8 + n() * 6,
@@ -38148,26 +38212,21 @@ function Dv(i, t) {
     _n = [],
     Ii = pe + Kt,
     Ni = Ii * 10;
-  let _tsB = !1;
   for (let T = 0; T < Ni && Fe.length + je.length < Ii; T++) {
     let B = 0,
       q = 0;
-    _tsB = !1;
-    if (T < Ii * 7) {
+    if (T < Ii * 6.5) {
       const Q = t.samples[Math.floor(n() * t.samples.length)],
         ht = Hn(Q, new L()),
         nt = n() > 0.48 ? 1 : -1,
         qt =
-          Q.width * 0.5 +
-          Math.max(Q.runoffLeft, Q.runoffRight) +
-          6 +
-          (_tsB = n() < 0.65) ? 6 + n() * 36 : Math.pow(n(), 1.25) * 145;
-      ((B = Q.pos.x + ht.x * nt * qt + (n() - 0.5) * 16),
-        (q = Q.pos.z + ht.z * nt * qt + (n() - 0.5) * 16));
+          Q.width * 0.5 + Math.max(Q.runoffLeft, Q.runoffRight) + 6 + n() * 36;
+      ((B = Q.pos.x + ht.x * nt * qt + (n() - 0.5) * 10),
+        (q = Q.pos.z + ht.z * nt * qt + (n() - 0.5) * 10));
     } else
       ((B = s.minX - 175 + n() * (s.maxX - s.minX + 350)),
         (q = s.minZ - 175 + n() * (s.maxZ - s.minZ + 350)));
-    if (!Tt(B, q, _tsB ? 3.8 : 6.2)) continue;
+    if (!Tt(B, q, 3.8)) continue;
     const O = ge(B, q, 5.4, 3.6);
     if (!O.ok || !O.nearest || O.horizDist === void 0) continue;
     if (O.nearest.u >= 0.145 && O.nearest.u <= 0.258) {
@@ -38177,7 +38236,7 @@ function Dv(i, t) {
       if (ht > 0 && ht < nt + 3) continue;
     }
     if (_isM && O.nearest.u >= 0.48 && O.nearest.u <= 0.615) continue;
-    const F = ko(B, q, r, _isB, _isM);
+    const F = _gy(B, q);
     if (_isM && F < 1.2) continue;
     if ((se(B, q, 3.2), Fe.length < pe && (je.length >= Kt || n() < 0.6))) {
       const Q = 11.5 + n() * 9.5,
@@ -38215,7 +38274,8 @@ function Dv(i, t) {
       H =
         B.width * 0.5 +
         Math.max(B.runoffLeft, B.runoffRight) +
-        (n() < 0.65 ? 6 + n() * 36 : 2.8 + Math.pow(n(), 1.35) * 42),
+        2.8 +
+        Math.pow(n(), 1.35) * 42,
       Q = B.pos.x + q.x * O * H + (n() - 0.5) * 10,
       ht = B.pos.z + q.z * O * H + (n() - 0.5) * 10,
       nt = ge(Q, ht, 2.5, 1.5);
@@ -38226,7 +38286,7 @@ function Dv(i, t) {
         bt = nt.nearest.width * 0.5 + nt.nearest.runoffRight + 26;
       if (Ot > 0 && Ot < bt + 2) continue;
     }
-    const zt = ko(Q, ht, r, _isB, _isM),
+    const zt = _gy(Q, ht),
       qt = 0.7 + n() * 0.38;
     if (_isM && (zt < 1.2 || (nt.nearest.u >= 0.48 && nt.nearest.u <= 0.615)))
       continue;
@@ -38240,8 +38300,8 @@ function Dv(i, t) {
       color: new Mt(qt * 0.9, qt, qt * 0.8),
     });
   }
-    {
-    const _pDummy = new He();
+  {
+    const _pDummy = new Re();
     const _pSpots = (re) => (t.corners || []).filter((c) => re.test(c.name)).map((c) => c.s);
     const _pCfg = _isM
       ? { brake: _pSpots(/mirabeau|casino|portier|rascasse/i), chalet: [], palm: _pSpots(/mirabeau|casino/i), marshal: _pSpots(/mirabeau|casino|rascasse/i) }
@@ -38258,7 +38318,7 @@ function Dv(i, t) {
           const side = k % 2 === 0 ? 1 : -1;
           const off = samp.width * 0.5 + Math.max(samp.runoffLeft, samp.runoffRight) + offMin + n() * offRange;
           const x = samp.pos.x + rv.x * side * off, z = samp.pos.z + rv.z * side * off;
-          out.push({ x, y: ko(x, z, r, _isB, _isM), z, ry: Math.atan2(rv.x, rv.z), k });
+          out.push({ x, y: _gy(x, z), z, ry: Math.atan2(rv.x, rv.z), k });
         }
       return out;
     };
@@ -38281,9 +38341,12 @@ function Dv(i, t) {
       for (let j = 0; j < 3; j++) _tyreRows.push({ ...p, oy: 0.25 + j * 0.5 });
     for (const p of _pPlace(_pCfg.marshal, 2, 20, 4, 4))
       (_postRows.push({ ...p, oy: 0.8 }), _flagRows.push({ ...p, oy: 1.5 }));
-    for (const p of _pPlace(_pCfg.chalet, 4, 60, 16, 8))
-      (p.k % 2 === 0 ? _chalRows : _tentRows).push({ ...p, oy: p.k % 2 === 0 ? 1.6 : 1.2 }),
-        p.k % 2 === 0 && _roofRows.push({ ...p, oy: 4.3 });
+    for (const p of _pPlace(_pCfg.chalet, 4, 60, 16, 8)) {
+      if (p.k % 2 === 0) {
+        _chalRows.push({ ...p, oy: 1.6 });
+        _roofRows.push({ ...p, oy: 4.3 });
+      } else _tentRows.push({ ...p, oy: 1.2 });
+    }
     for (const p of _pPlace(_pCfg.palm, 2, 30, 1.5, 1.5)) {
       _trunkRows.push({ ...p, oy: 2.5 });
       _crownRows.push({ ...p, oy: 5.4 });
@@ -38930,8 +38993,7 @@ function Dv(i, t) {
       m.shadow.mapSize.set(sz, sz);
       m.shadow.map && (m.shadow.map.dispose(), (m.shadow.map = null));
     }
-    const fac =
-      pr === "saver" ? 0.4 : pr === "balanced" ? 0.8 : 1;
+    const fac = pr === "saver" ? 0.4 : pr === "balanced" ? 0.8 : 1;
     for (let F = 0; F < _folMeshes.length; F++)
       _folMeshes[F][0].count = Math.max(1, Math.round(_folMeshes[F][1] * fac));
     const _rCnt =
@@ -38944,13 +39006,144 @@ function Dv(i, t) {
           : 2500;
     _.lines.geometry.setDrawRange(0, _rCnt * 2);
   };
+  // v8.21: Extra sector-bucketed instanced trackside props
+  {
+    const _pxM = new Yt({ color: 0xdc2626, roughness: 0.75, metalness: 0.05 });
+    const _pxW = new Yt({ color: 0xf1f5f9, roughness: 0.78, metalness: 0.04 });
+    const _pxT = new Yt({ color: 0x1e293b, roughness: 0.92, metalness: 0.02 });
+    const _pxG = new Yt({ color: 0x3f6212, roughness: 0.88, metalness: 0.02 });
+    const _pMat = new He();
+    const _addS = (u, obj) => {
+      const si = Math.max(0, Math.min(19, Math.floor((((u % 1) + 1) % 1) * 20)));
+      _cullSectors[si].add(obj);
+    };
+    const _placeTireStack = (u, side, dist) => {
+      const sm = t.sampleAtS((((u % 1) + 1) % 1) * t.length),
+        rt = Hn(sm, new L());
+      const grp = new Re();
+      const g = new hn(0.45, 0.45, 0.32, 10);
+      for (let k = 0; k < 3; k++) {
+        const m = new Y(g, k === 1 ? _pxM : _pxT);
+        m.position.y = 0.16 + k * 0.31;
+        grp.add(m);
+      }
+      const off =
+        sm.width * 0.5 + Math.max(sm.runoffLeft, sm.runoffRight) + dist;
+      grp.position.set(
+        sm.pos.x + rt.x * side * off,
+        sm.pos.y,
+        sm.pos.z + rt.z * side * off,
+      );
+      _addS(u, grp);
+    };
+    const _placeTent = (u, side, dist) => {
+      const sm = t.sampleAtS((((u % 1) + 1) % 1) * t.length),
+        rt = Hn(sm, new L());
+      const grp = new Re();
+      const b = new Y(new yt(5.5, 2.8, 4.2), _pxW);
+      b.position.y = 1.4;
+      const rf = new Y(new Yr(4.2, 1.9, 4), _pxM);
+      rf.position.y = 3.7;
+      rf.rotation.y = Math.PI * 0.25;
+      grp.add(b, rf);
+      const off =
+        sm.width * 0.5 + Math.max(sm.runoffLeft, sm.runoffRight) + dist;
+      grp.position.set(
+        sm.pos.x + rt.x * side * off,
+        sm.pos.y,
+        sm.pos.z + rt.z * side * off,
+      );
+      grp.rotation.y = Math.atan2(sm.tangent.x, sm.tangent.z);
+      _addS(u, grp);
+    };
+    const _placeMarshal = (u, side, dist) => {
+      const sm = t.sampleAtS((((u % 1) + 1) % 1) * t.length),
+        rt = Hn(sm, new L());
+      const grp = new Re();
+      const b = new Y(new yt(2.2, 2.5, 2.0), _pxW);
+      b.position.y = 1.25;
+      const rf = new Y(new yt(2.5, 0.25, 2.3), _pxM);
+      rf.position.y = 2.6;
+      grp.add(b, rf);
+      const off =
+        sm.width * 0.5 + Math.max(sm.runoffLeft, sm.runoffRight) + dist;
+      grp.position.set(
+        sm.pos.x + rt.x * side * off,
+        sm.pos.y,
+        sm.pos.z + rt.z * side * off,
+      );
+      grp.rotation.y = Math.atan2(sm.tangent.x, sm.tangent.z);
+      _addS(u, grp);
+    };
+    if (!_isM && !_isB) {
+      // Spa: heavy braking tire stacks, marshal posts, Kemmel/Pouhon tents/chalets
+      for (const u of [0.076, 0.348, 0.432, 0.558, 0.946]) {
+        _placeTireStack(u, 1, 1.8);
+        _placeTireStack(u, -1, 1.8);
+        _placeMarshal(u, 1, 4.8);
+      }
+      for (const u of [0.27, 0.29, 0.31, 0.33, 0.5, 0.52, 0.54, 0.56]) {
+        _placeTent(u, 1, 14);
+        _placeTent(u + 0.008, -1, 16);
+      }
+    } else if (_isB) {
+      // Bathurst: tire stacks, marshal posts, Skyline/Mountain Straight tents/chalets
+      for (const u of [0.12, 0.22, 0.48, 0.66, 0.86]) {
+        _placeTireStack(u, 1, 1.8);
+        _placeTireStack(u, -1, 1.8);
+        _placeMarshal(u, -1, 4.5);
+      }
+      for (const u of [0.14, 0.16, 0.18, 0.2, 0.58, 0.6, 0.62, 0.64]) {
+        _placeTent(u, 1, 14);
+        _placeTent(u + 0.006, -1, 16);
+      }
+    } else {
+      // Monaco: Riviera palms/planters along Mirabeau & Casino Square
+      for (const u of [0.21, 0.225, 0.24, 0.255, 0.27, 0.285, 0.3, 0.315]) {
+        const sm = t.sampleAtS(u * t.length),
+          rt = Hn(sm, new L());
+        const grp = new Re();
+        const pl = new Y(new yt(1.6, 0.85, 1.6), _pxW);
+        pl.position.y = 0.42;
+        const tr = new Y(new hn(0.16, 0.24, 4.2, 6), _pxT);
+        tr.position.y = 2.6;
+        const cr = new Y(new Yr(1.8, 1.5, 7), _pxG);
+        cr.position.y = 5.1;
+        grp.add(pl, tr, cr);
+        const off =
+          sm.width * 0.5 + Math.max(sm.runoffLeft, sm.runoffRight) + 2.8;
+        grp.position.set(
+          sm.pos.x + rt.x * off,
+          sm.pos.y,
+          sm.pos.z + rt.z * off,
+        );
+        _addS(u, grp);
+      }
+    }
+  }
+  const _applySecCull = (fp) => {
+    if (!fp) return;
+    const _ns = t.findNearestS(fp),
+      _u = _ns / t.length,
+      _inTun = _isM && _u >= 0.485 && _u <= 0.605;
+    if (_monSeaMesh) _monSeaMesh.visible = !_inTun;
+    const _cs = Math.max(0, Math.min(19, Math.floor(_u * 20)));
+    for (let _i = 0; _i < 20; _i++) {
+      const _rel = (_i - _cs + 40) % 20; // 19 = one behind; 0..4 = current + 4 ahead
+      let _vis = _rel === 0 || _rel === 19 || (_rel >= 1 && _rel <= 4);
+      if (_inTun && _i >= 12 && _i <= 14) _vis = true; // tunnel exit always visible
+      _cullSectors[_i].visible = _vis;
+    }
+  };
   return (
     tt(0, 0.016, t.samples[0].pos, 0.25),
     {
       group: e,
-      update: tt,
+      update: (a, b, c, d, f) => {
+        _applySecCull(c);
+        tt(a, b, c, d, f);
+      },
       setStartLights: V,
-      _monPack: typeof _monPack !== "undefined" ? _monPack : null,
       setWeather: j,
       setQuality: _sq,
       setFlagMode: (fm) => {
@@ -38960,35 +39153,14 @@ function Dv(i, t) {
         _flashActive = fa;
       },
       sunLight: m,
+      monPack: _envMonPack,
+      seaMesh: _monSeaMesh,
+      sectors: _cullSectors,
     }
   );
 }
 
-function _sectorizeEnv(group, t) {
-  if (!group || !t || !t.samples) return null;
-  const secs = [];
-  for (let k = 0; k < 20; k++) {
-    const g = new He();
-    g.name = "Sector_" + k;
-    secs.push(g);
-    group.add(g);
-  }
-  group.updateMatrixWorld(true);
-  for (const c of group.children.slice()) {
-    if (secs.includes(c) || !c.isMesh || c.isInstancedMesh || !c.geometry) continue;
-    const geo = c.geometry;
-    if (!geo.boundingSphere) geo.computeBoundingSphere();
-    if (!geo.boundingSphere || geo.boundingSphere.radius > 30) continue;
-    c.updateMatrixWorld(true);
-    const ctr = geo.boundingSphere.center.clone().applyMatrix4(c.matrixWorld);
-    const samp = t.sampleAtS(t.findNearestS(ctr));
-    const u = samp ? samp.u : 0;
-    secs[Math.min(19, Math.max(0, Math.floor(u * 20)))].add(c);
-  }
-  return secs;
-}
-
-// Teams, liveries, car textures
+// cars/teams-and-car-textures.js
 const Ds = [
   {
     id: "ardennes",
@@ -39588,7 +39760,7 @@ function Dr(i, t, e, n, s, r) {
   );
 }
 
-// Car geometry and visuals
+// cars/car-model.js
 function Hv() {
   const _N = 144,
     t = new Float32Array(_N * 3),
@@ -41054,7 +41226,7 @@ function Le(i, t, e) {
   return i < t ? t : i > e ? e : i;
 }
 
-// Keyboard, touch, tilt and gamepad input
+// input/controls.js
 function Bc(i, t) {
   let e = i % t;
   return (e > t * 0.5 && (e -= t), e < -t * 0.5 && (e += t), e);
@@ -41786,9 +41958,18 @@ class Kv {
       const u = this.steerLeftPointers.size > 0,
         d = this.steerRightPointers.size > 0;
       u && d ? (l = this.lastButtonDir) : u ? (l = -1) : d && (l = 1);
-    } else if (this.settings.steeringMode === "slider")
-      l = this.sliderSteerValue;
-    else if (
+      const _ss =
+        typeof this.settings.steeringSensitivity == "number"
+          ? Math.max(0.5, Math.min(1.8, this.settings.steeringSensitivity))
+          : 1;
+      l *= _ss;
+    } else if (this.settings.steeringMode === "slider") {
+      const _ss =
+        typeof this.settings.steeringSensitivity == "number"
+          ? Math.max(0.5, Math.min(1.8, this.settings.steeringSensitivity))
+          : 1;
+      l = this.sliderSteerValue * _ss;
+    } else if (
       this.settings.steeringMode === "tilt" &&
       ((l = this.tiltHasSample ? this.tiltSmoothed : 0),
       Math.abs(l - this.lastTiltNeedleVisual) > 0.008)
@@ -41835,11 +42016,11 @@ class Kv {
       _ers =
         this.ersPointers.size > 0 ||
         this.pressedKeys.has("KeyX") ||
+        this.pressedKeys.has("ShiftLeft") ||
+        this.pressedKeys.has("ShiftRight") ||
         _gpErs,
       _rear =
-        this.rearPointers.size > 0 ||
-        this.pressedKeys.has("KeyB") ||
-        _gpRear;
+        this.rearPointers.size > 0 || this.pressedKeys.has("KeyB") || _gpRear;
     return (
       this.updatePedalVisuals(r, e, h),
       this.rearBtnEl?.classList.toggle("is-active", _rear),
@@ -41930,7 +42111,7 @@ class Kv {
   }
 }
 
-// HUD, main menu, pause menu and settings drawer
+// ui/hud.js
 const si = "http://www.w3.org/2000/svg",
   kc = 15;
 function $o(i, t = 16) {
@@ -42320,7 +42501,8 @@ class t_ {
       ),
       vt.append(Ct, kt, this.muteBtnEl));
     const J = document.createElement("div");
-    ((J.className = "hud-minimap-wrap glass-panel"),
+    ((this.minimapWrapEl = J),
+      (J.className = "hud-minimap-wrap glass-panel"),
       (this.minimapSvg = document.createElementNS(si, "svg")),
       this.minimapSvg.setAttribute("viewBox", "0 0 100 100"),
       this.minimapSvg.setAttribute("class", "hud-minimap-svg"),
@@ -42631,7 +42813,9 @@ class t_ {
       { key: "autoThrottle", label: "Auto-Gas" },
       { key: "steeringAssist", label: "Stability Assist" },
       { key: "manualGears", label: "Manual Gears" },
-      { key: "haptics", label: "Haptics" },
+      { key: "haptics", label: "Haptic Feedback" },
+      { key: "cameraShake", label: "Camera Shake" },
+      { key: "showMinimap", label: "Minimap" },
       { key: "showFps", label: "FPS & Frame-Time" },
       { key: "muted", label: "Audio Mute" },
     ];
@@ -42715,6 +42899,72 @@ class t_ {
     const _d3 = document.createElement("div");
     ((_d3.className = "hud-setting-divider"),
       (_d3.textContent = "AUDIO MIXER"));
+    const _d4 = document.createElement("div");
+    ((_d4.className = "hud-setting-divider"),
+      (_d4.textContent = "DISPLAY & CONTROLS"));
+    const _exG = document.createElement("div");
+    _exG.className = "hud-mixer-group";
+    this.extraRangeRows = [];
+    const _exDefs = [
+      ["cameraFov", "CAMERA FOV", 50, 78, 1, (v) => `${Math.round(v)}°`],
+      ["steerSens", "STEER SENSITIVITY", 0.5, 1.8, 0.1, (v) => `${v.toFixed(1)}×`],
+      [
+        "resScale",
+        "RESOLUTION SCALE",
+        0.6,
+        1,
+        0.05,
+        (v) => `${Math.round(v * 100)}%`,
+      ],
+      [
+        "steeringSensitivity",
+        "STEER SENSITIVITY",
+        0.5,
+        1.8,
+        0.05,
+        (v) => `${v.toFixed(2)}×`,
+      ],
+    ];
+    for (const [_ek, _el, _mn0, _mx0, _st0, _fmt] of _exDefs) {
+      const _mr = document.createElement("div");
+      _mr.className = "hud-mixer-row";
+      const _mh = document.createElement("div");
+      _mh.className = "hud-mixer-head";
+      const _mn = document.createElement("span");
+      _mn.textContent = _el;
+      const _mv = document.createElement("span");
+      _mv.className = "hud-mixer-val";
+      const _in = document.createElement("input");
+      ((_in.type = "range"),
+        (_in.className = "hud-range"),
+        (_in.min = String(_mn0)),
+        (_in.max = String(_mx0)),
+        (_in.step = String(_st0)));
+      _in.addEventListener("input", () => {
+        const _val = Number.parseFloat(_in.value) || _mn0;
+        ((_mv.textContent = _fmt(_val)),
+          this.callbacks.onUpdateSettings({ [_ek]: _val }));
+      });
+      (_mh.append(_mn, _mv),
+        _mr.append(_mh, _in),
+        _exG.appendChild(_mr),
+        this.extraRangeRows.push({
+          key: _ek,
+          input: _in,
+          val: _mv,
+          fmt: _fmt,
+          def: _ek === "cameraFov" ? 60 : 1,
+        }));
+    }
+    const _rstBtn = document.createElement("button");
+    ((_rstBtn.type = "button"),
+      (_rstBtn.className = "hud-btn"),
+      (_rstBtn.style.marginTop = "10px"),
+      (_rstBtn.style.width = "100%"),
+      (_rstBtn.textContent = "RESET DEFAULTS"),
+      _rstBtn.addEventListener("click", () => {
+        this.callbacks.onUpdateSettings({ ...kn });
+      }));
     const _mxG = document.createElement("div");
     _mxG.className = "hud-mixer-group";
     this.mixerRows = [];
@@ -42754,6 +43004,8 @@ class t_ {
       _d1,
       _gPres,
       _gFps,
+      _d4,
+      _exG,
       _d3,
       _mxG,
       _d2,
@@ -42763,7 +43015,7 @@ class t_ {
       z,
       this.tiltExtrasEl,
       Ae,
-      this._buildTuneSettings(),
+      _rstBtn,
     ),
       jt.append(It, fe),
       (this.toastEl = document.createElement("div")),
@@ -42824,72 +43076,6 @@ class t_ {
   }
   setDrawerOpen(t) {
     ((this.drawerOpen = t), this.rootEl.classList.toggle("drawer-open", t));
-  }  _buildTuneSettings() {
-    const wrap = document.createElement("div");
-    wrap.className = "hud-setting-group";
-    const div = document.createElement("div");
-    div.className = "hud-setting-divider";
-    div.textContent = "TUNING";
-    wrap.appendChild(div);
-    this.tuneRows = [];
-    const mkRange = (key, label, min, max, step, fmt) => {
-      const row = document.createElement("div");
-      row.className = "hud-setting-group";
-      const head = document.createElement("div");
-      head.className = "hud-setting-label";
-      const val = document.createElement("span");
-      val.className = "tabular";
-      head.append(label, val);
-      const inp = document.createElement("input");
-      inp.type = "range";
-      inp.className = "hud-range";
-      inp.min = String(min);
-      inp.max = String(max);
-      inp.step = String(step);
-      inp.addEventListener("input", () => {
-        const v = Number.parseFloat(inp.value);
-        val.textContent = fmt(v);
-        this.callbacks.onUpdateSettings({ [key]: v });
-      });
-      row.append(head, inp);
-      this.tuneRows.push({ key, input: inp, val, fmt });
-      return row;
-    };
-    const mkToggle = (key, label) => {
-      const r = document.createElement("div");
-      r.className = "hud-toggle-row";
-      r.setAttribute("role", "switch");
-      r.setAttribute("tabindex", "0");
-      const nm = document.createElement("span");
-      nm.className = "hud-toggle-name";
-      nm.textContent = label;
-      const sw = document.createElement("span");
-      sw.className = "hud-switch";
-      r.append(nm, sw);
-      const flip = () => this.callbacks.onUpdateSettings({ [key]: !this.settings[key] });
-      r.addEventListener("click", flip);
-      r.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
-      });
-      this.toggleRows.push({ row: r, key });
-      return r;
-    };
-    const list = document.createElement("div");
-    list.className = "hud-toggle-list";
-    list.append(
-      mkRange("camFov", "Camera FOV", 50, 78, 1, (v) => v + "°"),
-      mkRange("resScale", "Resolution Scale", 0.6, 1, 0.05, (v) => v.toFixed(2) + "×"),
-      mkRange("steerSens", "Steering Sensitivity", 0.5, 1.8, 0.1, (v) => v.toFixed(1) + "×"),
-      mkToggle("camShake", "Camera Shake"),
-      mkToggle("showMinimap", "Minimap"),
-    );
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "hud-seg-btn";
-    reset.textContent = "RESET DEFAULTS";
-    reset.addEventListener("click", () => this.callbacks.onUpdateSettings({ ...kn }));
-    wrap.append(list, reset);
-    return wrap;
   }
   syncSettingsDom() {
     for (const [e, n] of this.steerModeButtons)
@@ -42902,13 +43088,6 @@ class t_ {
       "is-hidden",
       this.settings.steeringMode !== "tilt",
     );
-    for (const _tr of this.tuneRows || []) {
-      const _tv = this.settings[_tr.key];
-      if (typeof _tv === "number") _tr.input.value = String(_tv);
-      _tr.val.textContent = _tr.fmt(typeof _tv === "number" ? _tv : 0);
-    }
-    const _mm = this.rootEl && this.rootEl.querySelector(".hud-minimap-wrap");
-    if (_mm) _mm.style.display = this.settings.showMinimap === false ? "none" : "";
     const t = this.settings.tiltSensitivity || 1;
     ((this.tiltSensRange.value = String(t)),
       (this.tiltSensValEl.textContent = `${t.toFixed(1)}×`));
@@ -42926,6 +43105,17 @@ class t_ {
         ((_m.input.value = String(_v)),
           (_m.val.textContent = `${Math.round(_v * 100)}%`));
       }
+    if (this.extraRangeRows)
+      for (const _er of this.extraRangeRows) {
+        const _v =
+          typeof this.settings[_er.key] == "number"
+            ? this.settings[_er.key]
+            : _er.def;
+        ((_er.input.value = String(_v)), (_er.val.textContent = _er.fmt(_v)));
+      }
+    this.minimapWrapEl &&
+      (this.minimapWrapEl.style.display =
+        this.settings.showMinimap !== !1 ? "" : "none");
   }
   updateMinimapDots(t) {
     let e = null;
@@ -43359,7 +43549,7 @@ class t_ {
   }
 }
 
-// All sound: engine, kerb, wall, tyres, crowd, rain
+// audio/audio-manager.js
 function e_(i = 3.2) {
   const e = new ArrayBuffer(2048),
     n = new Float32Array(e);
@@ -43394,6 +43584,11 @@ function Gc(i, t = 2, e = !1) {
         (p = v * 0.115926));
     }
   } else for (let a = 0; a < s; a++) o[a] = Math.random() * 2 - 1;
+  const _xf = Math.min(512, Math.floor(s * 0.05));
+  for (let g = 0; g < _xf; g++) {
+    const w = g / _xf;
+    o[g] = o[g] * w + o[s - _xf + g] * (1 - w);
+  }
   return r;
 }
 class n_ {
@@ -43452,7 +43647,12 @@ class n_ {
         const t = this.getAudioContextCtor();
         if (!t) return;
         try {
-          ((this.ctx = new t({ latencyHint: "playback" })), this.buildGraph(this.ctx));
+          try {
+            this.ctx = new t({ latencyHint: "playback" });
+          } catch {
+            this.ctx = new t();
+          }
+          this.buildGraph(this.ctx);
         } catch {
           this.ctx = null;
           return;
@@ -43468,13 +43668,13 @@ class n_ {
     const _lim = t.createDynamicsCompressor();
     ((_lim.threshold.value = -16), (_lim.ratio.value = 6), (_lim.attack.value = 0.003), (_lim.release.value = 0.05));
     const e = t.createDynamicsCompressor();
-    ((e.threshold.value = -14),
+    ((e.threshold.value = -16),
       (e.knee.value = 18),
-      (e.ratio.value = 4),
+      (e.ratio.value = 6),
       (e.attack.value = 0.005),
       (e.release.value = 0.12),
       (this.masterGain = t.createGain()),
-      (this.masterGain.gain.value = this.muted || this.paused ? 0 : 0.55 * this.volMaster),
+      (this.masterGain.gain.value = this.muted || this.paused ? 0 : 0.55),
       this.masterGain.connect(e),
       e.connect(_lim), _lim.connect(t.destination));
     ((this.engineerGain = t.createGain()),
@@ -43564,7 +43764,7 @@ class n_ {
       (this.squealFilter = t.createBiquadFilter()),
       (this.squealFilter.type = "bandpass"),
       (this.squealFilter.frequency.value = 1280),
-      (this.squealFilter.Q.value = 8),
+      (this.squealFilter.Q.value = 4.5),
       (this.squealGain = t.createGain()),
       (this.squealGain.gain.value = 0),
       (this.squealOsc = t.createOscillator()),
@@ -43580,8 +43780,8 @@ class n_ {
       g.start(),
       this.squealOsc.start(),
       (this.kerbOsc = t.createOscillator()),
-      (this.kerbOsc.type = "triangle"),
-      (this.kerbOsc.frequency.value = 58));
+      (this.kerbOsc.type = "sine"),
+      (this.kerbOsc.frequency.value = 54));
     const v = t.createGain();
     ((v.gain.value = 0.5),
       (this.kerbLfo = t.createOscillator()),
@@ -43614,8 +43814,8 @@ class n_ {
       (x.loop = !0),
       (this.crowdFilter = t.createBiquadFilter()),
       (this.crowdFilter.type = "bandpass"),
-      (this.crowdFilter.frequency.value = 520),
-      (this.crowdFilter.Q.value = 0.7),
+      (this.crowdFilter.frequency.value = 420),
+      (this.crowdFilter.Q.value = 0.5),
       (this.crowdGain = t.createGain()),
       (this.crowdGain.gain.value = 0),
       x
@@ -43859,9 +44059,9 @@ class n_ {
       (this._setParam(
         "kg",
         this.kerbGain.gain,
-        (r ? Math.min(0.24, 0.09 + n * 0.18) : 0) * this.volTires,
+        (r ? Math.min(0.16, 0.06 + n * 0.12) : 0) * this.volTires,
         e,
-        0.02,
+        0.055,
         0.004,
       ),
         this._setParam("kl", this.kerbLfo.frequency, 14 + n * 22, e, 0.04, 0.5),
@@ -43908,14 +44108,14 @@ class n_ {
       } else this._setParam("otg", this.offtrackGain.gain, 0, e, 0.07, 0.004);
     if (this.crowdGain && this.crowdFilter) {
       const r = Math.max(0, Math.min(1, t.cheerIntensity)),
-        o = (s ? r * (t.isRacing ? 0.11 : 0.08) : 0) * this.volCrowd;
-      (this._setParam("cg", this.crowdGain.gain, o, e, 0.25, 0.004),
+        o = (s ? r * (t.isRacing ? 0.035 : 0.025) : 0) * this.volCrowd;
+      (this._setParam("cg", this.crowdGain.gain, o, e, 0.35, 0.002),
         this._setParam(
           "cf",
           this.crowdFilter.frequency,
-          460 + r * 320,
+          380 + r * 180,
           e,
-          0.25,
+          0.35,
           1,
         ));
     }
@@ -43949,7 +44149,11 @@ class n_ {
       }
     } else if (this.engineOscMain) {
       const n = this.engineOscMain.frequency.value;
-      this.engineOscMain.frequency.setTargetAtTime(Math.min(1300, n * 1.18), e, 0.015);
+      this.engineOscMain.frequency.setTargetAtTime(
+        Math.min(1300, n * 1.18),
+        e,
+        0.015,
+      );
     }
   }
   playCollision(t = 0.6) {
@@ -43986,8 +44190,9 @@ class n_ {
         a.frequency.setValueAtTime(920, e),
         (a.Q.value = 1.1));
       const l = this.ctx.createGain();
-      (l.gain.setValueAtTime(0.28 * n, e),
-        l.gain.exponentialRampToValueAtTime(0.001, e + 0.13),
+      (l.gain.setValueAtTime(0.001, e),
+        l.gain.linearRampToValueAtTime(0.22 * n, e + 0.006),
+        l.gain.exponentialRampToValueAtTime(0.001, e + 0.14),
         o.connect(a).connect(l).connect(this.masterGain),
         o.start(e),
         o.stop(e + 0.14));
@@ -44114,7 +44319,7 @@ class n_ {
   }
 }
 
-// Car handling, AI driving, collisions, lap timing
+// physics/car-physics.js
 const Va = [0, 28.5, 40, 51.5, 62, 72, 81, 89.5, 100],
   i_ = 2.35,
   s_ = 1.02,
@@ -44587,7 +44792,7 @@ function jo(i, t, e, n, s = {}) {
   );
 }
 
-// Default settings, saving and loading, personal bests
+// settings/settings-store.js
 function Xc(i, t) {
   let e = 0;
   const n = new Set(),
@@ -44678,9 +44883,10 @@ const zh = "spa_3d_pb_v1",
     volTires: 1,
     volCrowd: 1,
     volEngineer: 1,
-    camFov: 65,
+    cameraFov: 60,
     resScale: 1,
-    camShake: !0,
+    steeringSensitivity: 1,
+    cameraShake: !0,
     showMinimap: !0,
     steerSens: 1,
   },
@@ -44764,11 +44970,27 @@ function d_() {
         typeof t.volEngineer == "number" && Number.isFinite(t.volEngineer)
           ? Math.max(0, Math.min(1, t.volEngineer))
           : kn.volEngineer,
-      camFov: typeof t.camFov == "number" && Number.isFinite(t.camFov) ? Math.max(50, Math.min(78, t.camFov)) : kn.camFov,
-      resScale: typeof t.resScale == "number" && Number.isFinite(t.resScale) ? Math.max(0.6, Math.min(1, t.resScale)) : kn.resScale,
-      camShake: typeof t.camShake == "boolean" ? t.camShake : kn.camShake,
-      showMinimap: typeof t.showMinimap == "boolean" ? t.showMinimap : kn.showMinimap,
-      steerSens: typeof t.steerSens == "number" && Number.isFinite(t.steerSens) ? Math.max(0.5, Math.min(1.8, t.steerSens)) : kn.steerSens,
+      cameraFov:
+        typeof t.cameraFov == "number" && Number.isFinite(t.cameraFov)
+          ? Math.max(50, Math.min(78, t.cameraFov))
+          : kn.cameraFov,
+      resScale:
+        typeof t.resScale == "number" && Number.isFinite(t.resScale)
+          ? Math.max(0.6, Math.min(1, t.resScale))
+          : kn.resScale,
+      steeringSensitivity:
+        typeof t.steeringSensitivity == "number" &&
+        Number.isFinite(t.steeringSensitivity)
+          ? Math.max(0.5, Math.min(1.8, t.steeringSensitivity))
+          : kn.steeringSensitivity,
+      cameraShake:
+        typeof t.cameraShake == "boolean" ? t.cameraShake : kn.cameraShake,
+      showMinimap:
+        typeof t.showMinimap == "boolean" ? t.showMinimap : kn.showMinimap,
+      steerSens:
+        typeof t.steerSens == "number" && Number.isFinite(t.steerSens)
+          ? Math.max(0.5, Math.min(1.8, t.steerSens))
+          : kn.steerSens,
     };
   } catch {
     return { ...kn };
@@ -44791,7 +45013,7 @@ function p_(tid = "spa") {
   }
 }
 
-// Disposing 3D objects, environment map
+// renderer/cleanup-and-env.js
 function m_(i, tid = "spa") {
   try {
     const k = (_TRK[tid] || _TRK.spa).pbKey;
@@ -44914,7 +45136,7 @@ function _buildSkyEnv(renderer, weatherKey, tid = "spa") {
   }
 }
 
-// Main game: renderer, camera, loop, track switching
+// game/game.js
 class v_ {
   constructor(t, e, n) {
     N(this, "canvas");
@@ -45030,7 +45252,17 @@ class v_ {
       (this._compDip = 0),
       (this._skidAccum = 0),
       (this._finishOrbit = 0),
-      (this.maxPixelRatio = Math.min(_sysDpr, this._pixelCap(this.settings.graphicsPreset))),
+      (this.maxPixelRatio = Math.min(
+        _sysDpr,
+        (this.settings.graphicsPreset === "saver"
+          ? 1
+          : this.settings.graphicsPreset === "high"
+            ? 1.35
+            : 1.15) *
+          (typeof this.settings.resScale == "number"
+            ? Math.max(0.6, Math.min(1, this.settings.resScale))
+            : 1),
+      )),
       (this.currentPixelRatio = this.maxPixelRatio),
       this.renderer.setPixelRatio(this.currentPixelRatio),
       (this.scene = new gd()),
@@ -45040,7 +45272,10 @@ class v_ {
       (this.camera.far = this.track.cameraFar || 1400),
       this.camera.updateProjectionMatrix(),
       (this.totalLaps = this.track.totalLapsDefault),
-      (this.trackHandle = gv(this.track)),
+      (this.trackHandle = gv(
+        this.track,
+        this.settings.graphicsPreset || "balanced",
+      )),
       this.scene.add(this.trackHandle.group),
       (this.envHandle = Dv(this.scene, this.track)),
       this.trackHandle.setWeather(this.weather),
@@ -45155,7 +45390,11 @@ class v_ {
   applyGraphicsPreset() {
     const _pr = this.settings.graphicsPreset || "balanced",
       _sysDpr = window.devicePixelRatio || 1,
-      _cap = this._pixelCap(_pr);
+      _cap =
+        (_pr === "saver" ? 1 : _pr === "high" ? 1.35 : 1.15) *
+        (typeof this.settings.resScale == "number"
+          ? Math.max(0.6, Math.min(1, this.settings.resScale))
+          : 1);
     this.maxPixelRatio = Math.min(_sysDpr, _cap);
     this.currentPixelRatio = Math.min(
       this.currentPixelRatio,
@@ -45211,7 +45450,10 @@ class v_ {
         this.rafId = null;
         return;
       }
-      const _cap = this.phase === "menu" ? Math.min(30, this.settings.fpsCap || 60) : this.settings.fpsCap || 60,
+      const _cap =
+          this.phase === "menu"
+            ? Math.min(30, this.settings.fpsCap || 60)
+            : this.settings.fpsCap || 60,
         _minDt = 1e3 / _cap - 1.2;
       if (e - this._lastRenderMs < _minDt) {
         this.rafId = requestAnimationFrame(t);
@@ -45249,8 +45491,8 @@ class v_ {
   spawnCars(t) {
     this.clearCars();
     const e = this.getOrderedTeams(),
-      n = !t && (this.mode === "timetrial" || this.mode === "practice"),
-      s = n || t ? 1 : e.length,
+      n = t || this.mode === "timetrial" || this.mode === "practice",
+      s = n ? 1 : e.length,
       r = n ? 0 : 4,
       o = [];
     let a = 1;
@@ -45297,34 +45539,6 @@ class v_ {
       (this.entities.push(m), c.isPlayer && (this.playerEntity = m));
     }
     ((this.camInitialized = !1), this.updateStandings());
-  }
-  _pixelCap(pr) {
-    const _p = pr || this.settings.graphicsPreset || "balanced";
-    const _base = _p === "saver" ? 1.0 : _p === "high" ? 1.35 : 1.15;
-    return _base * (this.settings.resScale || 1);
-  }
-  _updateMonacoSea() {
-    if (this.track?.id !== "monaco" || !this.envHandle?.group) return;
-    const _ps = this.playerEntity?.state;
-    if (!_ps) return;
-    const _sea = this._monSea || (this._monSea = this.envHandle.group.getObjectByName("MonacoSeaPlane"));
-    if (!_sea) return;
-    const _u = this.track.sampleAtS(_ps.s)?.u ?? 0;
-    _sea.visible = !(_u >= 0.485 && _u <= 0.605);
-  }  _fovOff(base) {
-    return base + ((this.settings.camFov || 65) - 65);
-  }  _updateSectors() {
-    const _secs = this._sectors;
-    if (!_secs || !this.track || !this.playerEntity?.state) return;
-    const _u = this.track.sampleAtS(this.playerEntity.state.s)?.u ?? 0;
-    const _cur = Math.min(19, Math.floor(_u * 20));
-    const _tun = this.track.id === "monaco" && _u >= 0.485 && _u <= 0.605;
-    for (let k = 0; k < 20; k++) {
-      const _d = (k - _cur + 40) % 20; // 19 = one sector behind, 0..4 = current and ahead
-      let _vis = _d === 0 || _d === 19 || (_d >= 1 && _d <= 4);
-      if (_tun && k >= 12 && k <= 14) _vis = true; // tunnel exit always visible
-      _secs[k].visible = _vis;
-    }
   }
   enterMenuMode() {
     ((this.phase = "menu"),
@@ -45438,7 +45652,7 @@ class v_ {
     }
     ((this.camInitialized = !1), this.updateStandings());
   }
-  _setSwitchOverlay(show, label, pct) {
+  _setSwitchOverlay(show, label, pct, tid) {
     try {
       if (typeof document > "u") return;
       let el = document.getElementById("track-loading-overlay");
@@ -45446,30 +45660,29 @@ class v_ {
         if (el) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
-          setTimeout(() => {
-            if (el.style.opacity === "0") el.style.display = "none";
-          }, 450);
+          window.setTimeout(() => {
+            el.style.opacity === "0" && (el.style.display = "none");
+          }, 280);
         }
         return;
       }
       if (!el) {
         el = document.createElement("div");
         el.id = "track-loading-overlay";
-        el.style.transition = "opacity 450ms ease";
         el.innerHTML =
-          '<div class="tlo-box"><div class="tlo-title">LOADING CIRCUIT</div><div class="tlo-sub"></div><div class="tlo-bar"><div class="tlo-fill"></div></div></div>';
+          '<div class="tlo-scrim"></div><div class="tlo-box"><div class="tlo-bar"><div class="tlo-fill"></div></div></div>';
         document.body.appendChild(el);
       }
+      const _card = tid && _TRK[tid] ? _TRK[tid].cardImg : "";
+      if (_card) {
+        el.style.backgroundImage = `url("${_card}")`;
+        el.style.backgroundSize = "cover";
+        el.style.backgroundPosition = "center";
+      }
       el.style.display = "flex";
-      el.style.opacity = "1";
       el.style.pointerEvents = "auto";
-      const _bannerSrc = _TRK[this.selectedTrackId]?.cardImg;
-      el.style.background = _bannerSrc
-        ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.85)), url("${_bannerSrc}") center center / cover no-repeat`
-        : "";
-      const sb = el.querySelector(".tlo-sub"),
-        fl = el.querySelector(".tlo-fill");
-      sb && (sb.textContent = label || "");
+      el.style.opacity = "1";
+      const fl = el.querySelector(".tlo-fill");
       fl && (fl.style.width = `${Math.max(0, Math.min(100, pct || 0))}%`);
     } catch {}
   }
@@ -45504,7 +45717,7 @@ class v_ {
     f_(this.settings);
     this.personalBest = p_(tid);
     const _name = _TRK[tid].name || tid.toUpperCase();
-    this._setSwitchOverlay(!0, `Unloading previous circuit...`, 8);
+    this._setSwitchOverlay(!0, "", 8, tid);
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     let _t0 = _tm();
@@ -45513,15 +45726,13 @@ class v_ {
       _disposeTree(this.trackHandle.group);
       this.trackHandle = null;
     }
-    if (this.track && this.track.id === "monaco" && this.envHandle?._monPack) {
-      try { this.envHandle._monPack.dispose(); } catch {}
-    }
-    this._monSea = null;
     if (this.envHandle) {
+      try {
+        this.envHandle.monPack?.dispose?.();
+      } catch {}
       this.scene.remove(this.envHandle.group);
       _disposeTree(this.envHandle.group);
       this.envHandle = null;
-      this._sectors = null;
     }
     if (this._envCache) {
       const _sfx = `_${tid}`;
@@ -45537,15 +45748,14 @@ class v_ {
       this.renderer.renderLists?.dispose?.();
     } catch {}
     _perf.phases.unloadMs = +(_tm() - _t0).toFixed(2);
-    this._setSwitchOverlay(!0, `Building ${_name} layout...`, 28);
+    this._setSwitchOverlay(!0, "", 28, tid);
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     _t0 = _tm();
-_cloudSkip = this.settings.graphicsPreset === "saver";
-        this.track = ev(tid);
+    this.track = ev(tid);
     _perf.phases.splineMs = +(_tm() - _t0).toFixed(2);
     _t0 = _tm();
-    const _th = gv(this.track);
+    const _th = gv(this.track, this.settings.graphicsPreset || "balanced");
     const _thKids = _th.group.children.slice();
     _th.group.children.length = 0;
     this.scene.add(_th.group);
@@ -45556,7 +45766,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
     }
     this.trackHandle = _th;
     _perf.phases.trackMs = +(_tm() - _t0).toFixed(2);
-    this._setSwitchOverlay(!0, `Streaming ${_name} scenery...`, 60);
+    this._setSwitchOverlay(!0, "", 60, tid);
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     _t0 = _tm();
@@ -45569,7 +45779,6 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
       return;
     }
     this.envHandle = _eh;
-    this._sectors = _sectorizeEnv(_eh.group, this.track);
     _perf.phases.envMs = +(_tm() - _t0).toFixed(2);
     this.camera.far = this.track.cameraFar || 1400;
     this.camera.updateProjectionMatrix();
@@ -45597,25 +45806,20 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
     this.hud.setTrackMeta(this.track.def, this.track.minimapPoints);
     this.hud.showToast(_name);
     this._repositionCarsForTrack(this.phase === "menu");
-    this._setSwitchOverlay(!0, `Pre-warming shaders...`, 88);
+    this._setSwitchOverlay(!0, "", 88, tid);
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     _t0 = _tm();
-    try {
-      if (typeof this.renderer.compileAsync == "function")
-        await this.renderer.compileAsync(this.scene, this.camera);
-      else this.renderer.compile(this.scene, this.camera);
-    } catch {}
-    _perf.phases.shaderMs = +(_tm() - _t0).toFixed(2);
-    _perf.totalMs = +(_tm() - _tStart).toFixed(2);
     try {
       this.renderer.compile(this.scene, this.camera);
       this.renderer.render(this.scene, this.camera);
     } catch {}
     await this._yieldFrame();
+    if (tok !== this._switchToken || this.disposed) return;
+    _perf.phases.shaderMs = +(_tm() - _t0).toFixed(2);
     _perf.totalMs = +(_tm() - _tStart).toFixed(2);
     this._lastSwitchPerf = _perf;
-    this._setSwitchOverlay(!1, "", 100);
+    this._setSwitchOverlay(!1, "", 100, tid);
     this.emitHud();
     this.phase === "paused" ? this.render() : this.start();
   }
@@ -45666,8 +45870,9 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
   }
   updateSettings(t) {
     const _gpCh =
-      t.graphicsPreset !== void 0 &&
-      t.graphicsPreset !== this.settings.graphicsPreset;
+      (t.graphicsPreset !== void 0 &&
+        t.graphicsPreset !== this.settings.graphicsPreset) ||
+      (t.resScale !== void 0 && t.resScale !== this.settings.resScale);
     ((this.settings = { ...this.settings, ...t }),
       f_(this.settings),
       this.audio.setVolumes(this.settings),
@@ -45675,8 +45880,6 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
       this.controls.updateSettings(this.settings),
       this.hud.updateSettings(this.settings),
       _gpCh && this.applyGraphicsPreset(),
-      t.camFov !== void 0 && this.camera && ((this.camera.fov = this._fovOff(66)), this.camera.updateProjectionMatrix()),
-      t.resScale !== void 0 && ((this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, this._pixelCap())), (this.currentPixelRatio = Math.min(this.currentPixelRatio, this.maxPixelRatio)), this.resize()),
       this.emitHud(),
       this.phase === "paused" && this.render());
   }
@@ -45752,8 +45955,6 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
       );
     }
     this.updateCamera(t, !1);
-    this._updateMonacoSea();
-    this._updateSectors();
     const _ps = this.playerEntity?.state;
     if (_ps && this.phase === "racing") {
       const _lock = _ps.brake > 0.65 && _ps.speed > 18,
@@ -46114,7 +46315,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
     let r = 58;
     const o =
         n.onKerb && n.speed > 20 ? Math.sin(this.elapsedTime * 55) * 0.025 : 0,
-      a = (this.settings.camShake === !1 ? 0 : this.screenShake) * 0.16,
+      a = this.settings.cameraShake !== !1 ? this.screenShake * 0.16 : 0,
       l = (Math.random() - 0.5) * a,
       c = (Math.random() - 0.5) * a + o;
     const _uER = n.s / this.track.length,
@@ -46184,7 +46385,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
         this.camera.position.copy(this._desiredCamPos),
         this.camera.up.copy(this._carUp),
         this.camera.lookAt(this._desiredLook),
-        (r = this._fovOff(66)));
+        (r = 66));
     } else if (this.cameraMode === "chase") {
       const h =
           7.4 + s * 0.85 + (n.drsActive ? 0.38 : 0) + (n.ersActive ? 0.25 : 0),
@@ -46262,7 +46463,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
             .copy(n.pos)
             .addScaledVector(this._carForward, 26)
             .addScaledVector(this._carUp, 0.78),
-          (r = this._fovOff(62) + s * 10 + (n.drsActive ? 1.5 : 0)),
+          (r = 62 + s * 10 + (n.drsActive ? 1.5 : 0)),
           this.camPos.copy(this._desiredCamPos),
           this.camLook.copy(this._desiredLook),
           (this.camInitialized = !0),
@@ -46309,7 +46510,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
             .copy(n.pos)
             .addScaledVector(this._carForward, 30)
             .addScaledVector(this._carUp, 0.48),
-          (r = this._fovOff(66) + s * 12 + (n.drsActive ? 2 : 0)),
+          (r = 66 + s * 12 + (n.drsActive ? 2 : 0)),
           this.camPos.copy(this._desiredCamPos),
           this.camLook.copy(this._desiredLook),
           (this.camInitialized = !0),
@@ -46350,8 +46551,13 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
           })(),
           this.camera.up.copy(this._carUp),
           this.camera.lookAt(this.camLook));
-    Math.abs(r - this.camera.fov) > 0.05 &&
-      ((this.camera.fov += (r - this.camera.fov) * Math.min(1, t * 6.5)),
+    const _bf =
+        typeof this.settings.cameraFov == "number"
+          ? Math.max(50, Math.min(78, this.settings.cameraFov))
+          : 60,
+      _tf = Math.max(46, Math.min(92, _bf + (r - 60)));
+    Math.abs(_tf - this.camera.fov) > 0.05 &&
+      ((this.camera.fov += (_tf - this.camera.fov) * Math.min(1, t * 6.5)),
       this.camera.updateProjectionMatrix());
   }
   updateAdaptiveResolution(t) {
@@ -46580,7 +46786,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
   }
 }
 
-// Start-up
+// main.js
 function qc() {
   const i = document.getElementById("game-canvas"),
     t = document.getElementById("hud-root"),

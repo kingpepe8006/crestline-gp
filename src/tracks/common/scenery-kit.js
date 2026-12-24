@@ -1,4 +1,4 @@
-// Procedural textures and geometry for trackside scenery
+// tracks/common/scenery-kit.js
 function Ss(i) {
   let t = i >>> 0;
   return () => {

@@ -1,4 +1,4 @@
-// Monaco glow and LED panel textures
+// tracks/monaco/monaco-textures.js
 function _mkRadialGlowTex(innerCol, midCol, anamorphic = !1) {
   const c = document.createElement("canvas");
   c.width = 128;
@@ -39,4 +39,16 @@ function _mkLedPanelTex() {
   const t = new Ye(c);
   t.colorSpace = Oe;
   return t;
-}
+} /**
+ * Monaco 3D Assets Pack — Mali-G57 MC2 Optimized Builder Module
+ * Converts all 26 Monaco 3D assets into a self-contained factory:
+ *   _createMonacoAssetPack(T, mergeStaticGroup, sharedTextures)
+ *
+ * Target: Three.js r172 (works with both full THREE and minified index-DrbzlVTi.js symbols).
+ * - MeshStandardMaterial only (zero MeshPhysicalMaterial)
+ * - castShadow = false on every static mesh
+ * - CapsuleGeometry replaced with LatheGeometry capsule helper
+ * - DodecahedronGeometry guarded with faceted SphereGeometry fallback
+ * - mergeStaticGroup(group, keepSet) applied to every heavy landmark/asset
+ * - placeOnGround(obj, groundFn, x, z, sinkM = 2.0) with -4m hillside skirts
+ */

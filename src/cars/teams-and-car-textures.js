@@ -1,4 +1,4 @@
-// Teams, liveries, car textures
+// cars/teams-and-car-textures.js
 const Ds = [
   {
     id: "ardennes",

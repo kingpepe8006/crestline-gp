@@ -1,4 +1,4 @@
-// Cloud shadow and puddle shader hook
+// renderer/cloud-puddle.js
 function _hookCloudPuddle(mat, uTime, uStr, uWet, key, doPuddle) {
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = (sh) => {

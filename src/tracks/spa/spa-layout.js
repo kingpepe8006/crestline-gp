@@ -1,4 +1,4 @@
-// Spa-Francorchamps: spline points, corners, zones
+// tracks/spa/spa-layout.js
 const Zg = [
     [-312, 24.2, 44],
     [-368, 22.6, -34],

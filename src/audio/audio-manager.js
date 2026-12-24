@@ -1,4 +1,4 @@
-// All sound: engine, kerb, wall, tyres, crowd, rain
+// audio/audio-manager.js
 function e_(i = 3.2) {
   const e = new ArrayBuffer(2048),
     n = new Float32Array(e);
@@ -33,6 +33,11 @@ function Gc(i, t = 2, e = !1) {
         (p = v * 0.115926));
     }
   } else for (let a = 0; a < s; a++) o[a] = Math.random() * 2 - 1;
+  const _xf = Math.min(512, Math.floor(s * 0.05));
+  for (let g = 0; g < _xf; g++) {
+    const w = g / _xf;
+    o[g] = o[g] * w + o[s - _xf + g] * (1 - w);
+  }
   return r;
 }
 class n_ {
@@ -91,7 +96,12 @@ class n_ {
         const t = this.getAudioContextCtor();
         if (!t) return;
         try {
-          ((this.ctx = new t({ latencyHint: "playback" })), this.buildGraph(this.ctx));
+          try {
+            this.ctx = new t({ latencyHint: "playback" });
+          } catch {
+            this.ctx = new t();
+          }
+          this.buildGraph(this.ctx);
         } catch {
           this.ctx = null;
           return;
@@ -107,13 +117,13 @@ class n_ {
     const _lim = t.createDynamicsCompressor();
     ((_lim.threshold.value = -16), (_lim.ratio.value = 6), (_lim.attack.value = 0.003), (_lim.release.value = 0.05));
     const e = t.createDynamicsCompressor();
-    ((e.threshold.value = -14),
+    ((e.threshold.value = -16),
       (e.knee.value = 18),
-      (e.ratio.value = 4),
+      (e.ratio.value = 6),
       (e.attack.value = 0.005),
       (e.release.value = 0.12),
       (this.masterGain = t.createGain()),
-      (this.masterGain.gain.value = this.muted || this.paused ? 0 : 0.55 * this.volMaster),
+      (this.masterGain.gain.value = this.muted || this.paused ? 0 : 0.55),
       this.masterGain.connect(e),
       e.connect(_lim), _lim.connect(t.destination));
     ((this.engineerGain = t.createGain()),
@@ -203,7 +213,7 @@ class n_ {
       (this.squealFilter = t.createBiquadFilter()),
       (this.squealFilter.type = "bandpass"),
       (this.squealFilter.frequency.value = 1280),
-      (this.squealFilter.Q.value = 8),
+      (this.squealFilter.Q.value = 4.5),
       (this.squealGain = t.createGain()),
       (this.squealGain.gain.value = 0),
       (this.squealOsc = t.createOscillator()),
@@ -219,8 +229,8 @@ class n_ {
       g.start(),
       this.squealOsc.start(),
       (this.kerbOsc = t.createOscillator()),
-      (this.kerbOsc.type = "triangle"),
-      (this.kerbOsc.frequency.value = 58));
+      (this.kerbOsc.type = "sine"),
+      (this.kerbOsc.frequency.value = 54));
     const v = t.createGain();
     ((v.gain.value = 0.5),
       (this.kerbLfo = t.createOscillator()),
@@ -253,8 +263,8 @@ class n_ {
       (x.loop = !0),
       (this.crowdFilter = t.createBiquadFilter()),
       (this.crowdFilter.type = "bandpass"),
-      (this.crowdFilter.frequency.value = 520),
-      (this.crowdFilter.Q.value = 0.7),
+      (this.crowdFilter.frequency.value = 420),
+      (this.crowdFilter.Q.value = 0.5),
       (this.crowdGain = t.createGain()),
       (this.crowdGain.gain.value = 0),
       x
@@ -498,9 +508,9 @@ class n_ {
       (this._setParam(
         "kg",
         this.kerbGain.gain,
-        (r ? Math.min(0.24, 0.09 + n * 0.18) : 0) * this.volTires,
+        (r ? Math.min(0.16, 0.06 + n * 0.12) : 0) * this.volTires,
         e,
-        0.02,
+        0.055,
         0.004,
       ),
         this._setParam("kl", this.kerbLfo.frequency, 14 + n * 22, e, 0.04, 0.5),
@@ -547,14 +557,14 @@ class n_ {
       } else this._setParam("otg", this.offtrackGain.gain, 0, e, 0.07, 0.004);
     if (this.crowdGain && this.crowdFilter) {
       const r = Math.max(0, Math.min(1, t.cheerIntensity)),
-        o = (s ? r * (t.isRacing ? 0.11 : 0.08) : 0) * this.volCrowd;
-      (this._setParam("cg", this.crowdGain.gain, o, e, 0.25, 0.004),
+        o = (s ? r * (t.isRacing ? 0.035 : 0.025) : 0) * this.volCrowd;
+      (this._setParam("cg", this.crowdGain.gain, o, e, 0.35, 0.002),
         this._setParam(
           "cf",
           this.crowdFilter.frequency,
-          460 + r * 320,
+          380 + r * 180,
           e,
-          0.25,
+          0.35,
           1,
         ));
     }
@@ -588,7 +598,11 @@ class n_ {
       }
     } else if (this.engineOscMain) {
       const n = this.engineOscMain.frequency.value;
-      this.engineOscMain.frequency.setTargetAtTime(Math.min(1300, n * 1.18), e, 0.015);
+      this.engineOscMain.frequency.setTargetAtTime(
+        Math.min(1300, n * 1.18),
+        e,
+        0.015,
+      );
     }
   }
   playCollision(t = 0.6) {
@@ -625,8 +639,9 @@ class n_ {
         a.frequency.setValueAtTime(920, e),
         (a.Q.value = 1.1));
       const l = this.ctx.createGain();
-      (l.gain.setValueAtTime(0.28 * n, e),
-        l.gain.exponentialRampToValueAtTime(0.001, e + 0.13),
+      (l.gain.setValueAtTime(0.001, e),
+        l.gain.linearRampToValueAtTime(0.22 * n, e + 0.006),
+        l.gain.exponentialRampToValueAtTime(0.001, e + 0.14),
         o.connect(a).connect(l).connect(this.masterGain),
         o.start(e),
         o.stop(e + 0.14));

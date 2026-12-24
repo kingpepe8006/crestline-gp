@@ -1,4 +1,4 @@
-// Default settings, saving and loading, personal bests
+// settings/settings-store.js
 function Xc(i, t) {
   let e = 0;
   const n = new Set(),
@@ -89,9 +89,10 @@ const zh = "spa_3d_pb_v1",
     volTires: 1,
     volCrowd: 1,
     volEngineer: 1,
-    camFov: 65,
+    cameraFov: 60,
     resScale: 1,
-    camShake: !0,
+    steeringSensitivity: 1,
+    cameraShake: !0,
     showMinimap: !0,
     steerSens: 1,
   },
@@ -175,11 +176,27 @@ function d_() {
         typeof t.volEngineer == "number" && Number.isFinite(t.volEngineer)
           ? Math.max(0, Math.min(1, t.volEngineer))
           : kn.volEngineer,
-      camFov: typeof t.camFov == "number" && Number.isFinite(t.camFov) ? Math.max(50, Math.min(78, t.camFov)) : kn.camFov,
-      resScale: typeof t.resScale == "number" && Number.isFinite(t.resScale) ? Math.max(0.6, Math.min(1, t.resScale)) : kn.resScale,
-      camShake: typeof t.camShake == "boolean" ? t.camShake : kn.camShake,
-      showMinimap: typeof t.showMinimap == "boolean" ? t.showMinimap : kn.showMinimap,
-      steerSens: typeof t.steerSens == "number" && Number.isFinite(t.steerSens) ? Math.max(0.5, Math.min(1.8, t.steerSens)) : kn.steerSens,
+      cameraFov:
+        typeof t.cameraFov == "number" && Number.isFinite(t.cameraFov)
+          ? Math.max(50, Math.min(78, t.cameraFov))
+          : kn.cameraFov,
+      resScale:
+        typeof t.resScale == "number" && Number.isFinite(t.resScale)
+          ? Math.max(0.6, Math.min(1, t.resScale))
+          : kn.resScale,
+      steeringSensitivity:
+        typeof t.steeringSensitivity == "number" &&
+        Number.isFinite(t.steeringSensitivity)
+          ? Math.max(0.5, Math.min(1.8, t.steeringSensitivity))
+          : kn.steeringSensitivity,
+      cameraShake:
+        typeof t.cameraShake == "boolean" ? t.cameraShake : kn.cameraShake,
+      showMinimap:
+        typeof t.showMinimap == "boolean" ? t.showMinimap : kn.showMinimap,
+      steerSens:
+        typeof t.steerSens == "number" && Number.isFinite(t.steerSens)
+          ? Math.max(0.5, Math.min(1.8, t.steerSens))
+          : kn.steerSens,
     };
   } catch {
     return { ...kn };

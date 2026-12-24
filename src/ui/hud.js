@@ -1,4 +1,4 @@
-// HUD, main menu, pause menu and settings drawer
+// ui/hud.js
 const si = "http://www.w3.org/2000/svg",
   kc = 15;
 function $o(i, t = 16) {
@@ -388,7 +388,8 @@ class t_ {
       ),
       vt.append(Ct, kt, this.muteBtnEl));
     const J = document.createElement("div");
-    ((J.className = "hud-minimap-wrap glass-panel"),
+    ((this.minimapWrapEl = J),
+      (J.className = "hud-minimap-wrap glass-panel"),
       (this.minimapSvg = document.createElementNS(si, "svg")),
       this.minimapSvg.setAttribute("viewBox", "0 0 100 100"),
       this.minimapSvg.setAttribute("class", "hud-minimap-svg"),
@@ -699,7 +700,9 @@ class t_ {
       { key: "autoThrottle", label: "Auto-Gas" },
       { key: "steeringAssist", label: "Stability Assist" },
       { key: "manualGears", label: "Manual Gears" },
-      { key: "haptics", label: "Haptics" },
+      { key: "haptics", label: "Haptic Feedback" },
+      { key: "cameraShake", label: "Camera Shake" },
+      { key: "showMinimap", label: "Minimap" },
       { key: "showFps", label: "FPS & Frame-Time" },
       { key: "muted", label: "Audio Mute" },
     ];
@@ -783,6 +786,72 @@ class t_ {
     const _d3 = document.createElement("div");
     ((_d3.className = "hud-setting-divider"),
       (_d3.textContent = "AUDIO MIXER"));
+    const _d4 = document.createElement("div");
+    ((_d4.className = "hud-setting-divider"),
+      (_d4.textContent = "DISPLAY & CONTROLS"));
+    const _exG = document.createElement("div");
+    _exG.className = "hud-mixer-group";
+    this.extraRangeRows = [];
+    const _exDefs = [
+      ["cameraFov", "CAMERA FOV", 50, 78, 1, (v) => `${Math.round(v)}°`],
+      ["steerSens", "STEER SENSITIVITY", 0.5, 1.8, 0.1, (v) => `${v.toFixed(1)}×`],
+      [
+        "resScale",
+        "RESOLUTION SCALE",
+        0.6,
+        1,
+        0.05,
+        (v) => `${Math.round(v * 100)}%`,
+      ],
+      [
+        "steeringSensitivity",
+        "STEER SENSITIVITY",
+        0.5,
+        1.8,
+        0.05,
+        (v) => `${v.toFixed(2)}×`,
+      ],
+    ];
+    for (const [_ek, _el, _mn0, _mx0, _st0, _fmt] of _exDefs) {
+      const _mr = document.createElement("div");
+      _mr.className = "hud-mixer-row";
+      const _mh = document.createElement("div");
+      _mh.className = "hud-mixer-head";
+      const _mn = document.createElement("span");
+      _mn.textContent = _el;
+      const _mv = document.createElement("span");
+      _mv.className = "hud-mixer-val";
+      const _in = document.createElement("input");
+      ((_in.type = "range"),
+        (_in.className = "hud-range"),
+        (_in.min = String(_mn0)),
+        (_in.max = String(_mx0)),
+        (_in.step = String(_st0)));
+      _in.addEventListener("input", () => {
+        const _val = Number.parseFloat(_in.value) || _mn0;
+        ((_mv.textContent = _fmt(_val)),
+          this.callbacks.onUpdateSettings({ [_ek]: _val }));
+      });
+      (_mh.append(_mn, _mv),
+        _mr.append(_mh, _in),
+        _exG.appendChild(_mr),
+        this.extraRangeRows.push({
+          key: _ek,
+          input: _in,
+          val: _mv,
+          fmt: _fmt,
+          def: _ek === "cameraFov" ? 60 : 1,
+        }));
+    }
+    const _rstBtn = document.createElement("button");
+    ((_rstBtn.type = "button"),
+      (_rstBtn.className = "hud-btn"),
+      (_rstBtn.style.marginTop = "10px"),
+      (_rstBtn.style.width = "100%"),
+      (_rstBtn.textContent = "RESET DEFAULTS"),
+      _rstBtn.addEventListener("click", () => {
+        this.callbacks.onUpdateSettings({ ...kn });
+      }));
     const _mxG = document.createElement("div");
     _mxG.className = "hud-mixer-group";
     this.mixerRows = [];
@@ -822,6 +891,8 @@ class t_ {
       _d1,
       _gPres,
       _gFps,
+      _d4,
+      _exG,
       _d3,
       _mxG,
       _d2,
@@ -831,7 +902,7 @@ class t_ {
       z,
       this.tiltExtrasEl,
       Ae,
-      this._buildTuneSettings(),
+      _rstBtn,
     ),
       jt.append(It, fe),
       (this.toastEl = document.createElement("div")),
@@ -892,72 +963,6 @@ class t_ {
   }
   setDrawerOpen(t) {
     ((this.drawerOpen = t), this.rootEl.classList.toggle("drawer-open", t));
-  }  _buildTuneSettings() {
-    const wrap = document.createElement("div");
-    wrap.className = "hud-setting-group";
-    const div = document.createElement("div");
-    div.className = "hud-setting-divider";
-    div.textContent = "TUNING";
-    wrap.appendChild(div);
-    this.tuneRows = [];
-    const mkRange = (key, label, min, max, step, fmt) => {
-      const row = document.createElement("div");
-      row.className = "hud-setting-group";
-      const head = document.createElement("div");
-      head.className = "hud-setting-label";
-      const val = document.createElement("span");
-      val.className = "tabular";
-      head.append(label, val);
-      const inp = document.createElement("input");
-      inp.type = "range";
-      inp.className = "hud-range";
-      inp.min = String(min);
-      inp.max = String(max);
-      inp.step = String(step);
-      inp.addEventListener("input", () => {
-        const v = Number.parseFloat(inp.value);
-        val.textContent = fmt(v);
-        this.callbacks.onUpdateSettings({ [key]: v });
-      });
-      row.append(head, inp);
-      this.tuneRows.push({ key, input: inp, val, fmt });
-      return row;
-    };
-    const mkToggle = (key, label) => {
-      const r = document.createElement("div");
-      r.className = "hud-toggle-row";
-      r.setAttribute("role", "switch");
-      r.setAttribute("tabindex", "0");
-      const nm = document.createElement("span");
-      nm.className = "hud-toggle-name";
-      nm.textContent = label;
-      const sw = document.createElement("span");
-      sw.className = "hud-switch";
-      r.append(nm, sw);
-      const flip = () => this.callbacks.onUpdateSettings({ [key]: !this.settings[key] });
-      r.addEventListener("click", flip);
-      r.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
-      });
-      this.toggleRows.push({ row: r, key });
-      return r;
-    };
-    const list = document.createElement("div");
-    list.className = "hud-toggle-list";
-    list.append(
-      mkRange("camFov", "Camera FOV", 50, 78, 1, (v) => v + "°"),
-      mkRange("resScale", "Resolution Scale", 0.6, 1, 0.05, (v) => v.toFixed(2) + "×"),
-      mkRange("steerSens", "Steering Sensitivity", 0.5, 1.8, 0.1, (v) => v.toFixed(1) + "×"),
-      mkToggle("camShake", "Camera Shake"),
-      mkToggle("showMinimap", "Minimap"),
-    );
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "hud-seg-btn";
-    reset.textContent = "RESET DEFAULTS";
-    reset.addEventListener("click", () => this.callbacks.onUpdateSettings({ ...kn }));
-    wrap.append(list, reset);
-    return wrap;
   }
   syncSettingsDom() {
     for (const [e, n] of this.steerModeButtons)
@@ -970,13 +975,6 @@ class t_ {
       "is-hidden",
       this.settings.steeringMode !== "tilt",
     );
-    for (const _tr of this.tuneRows || []) {
-      const _tv = this.settings[_tr.key];
-      if (typeof _tv === "number") _tr.input.value = String(_tv);
-      _tr.val.textContent = _tr.fmt(typeof _tv === "number" ? _tv : 0);
-    }
-    const _mm = this.rootEl && this.rootEl.querySelector(".hud-minimap-wrap");
-    if (_mm) _mm.style.display = this.settings.showMinimap === false ? "none" : "";
     const t = this.settings.tiltSensitivity || 1;
     ((this.tiltSensRange.value = String(t)),
       (this.tiltSensValEl.textContent = `${t.toFixed(1)}×`));
@@ -994,6 +992,17 @@ class t_ {
         ((_m.input.value = String(_v)),
           (_m.val.textContent = `${Math.round(_v * 100)}%`));
       }
+    if (this.extraRangeRows)
+      for (const _er of this.extraRangeRows) {
+        const _v =
+          typeof this.settings[_er.key] == "number"
+            ? this.settings[_er.key]
+            : _er.def;
+        ((_er.input.value = String(_v)), (_er.val.textContent = _er.fmt(_v)));
+      }
+    this.minimapWrapEl &&
+      (this.minimapWrapEl.style.display =
+        this.settings.showMinimap !== !1 ? "" : "none");
   }
   updateMinimapDots(t) {
     let e = null;

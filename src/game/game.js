@@ -1,4 +1,4 @@
-// Main game: renderer, camera, loop, track switching
+// game/game.js
 class v_ {
   constructor(t, e, n) {
     N(this, "canvas");
@@ -114,7 +114,17 @@ class v_ {
       (this._compDip = 0),
       (this._skidAccum = 0),
       (this._finishOrbit = 0),
-      (this.maxPixelRatio = Math.min(_sysDpr, this._pixelCap(this.settings.graphicsPreset))),
+      (this.maxPixelRatio = Math.min(
+        _sysDpr,
+        (this.settings.graphicsPreset === "saver"
+          ? 1
+          : this.settings.graphicsPreset === "high"
+            ? 1.35
+            : 1.15) *
+          (typeof this.settings.resScale == "number"
+            ? Math.max(0.6, Math.min(1, this.settings.resScale))
+            : 1),
+      )),
       (this.currentPixelRatio = this.maxPixelRatio),
       this.renderer.setPixelRatio(this.currentPixelRatio),
       (this.scene = new gd()),
@@ -124,7 +134,10 @@ class v_ {
       (this.camera.far = this.track.cameraFar || 1400),
       this.camera.updateProjectionMatrix(),
       (this.totalLaps = this.track.totalLapsDefault),
-      (this.trackHandle = gv(this.track)),
+      (this.trackHandle = gv(
+        this.track,
+        this.settings.graphicsPreset || "balanced",
+      )),
       this.scene.add(this.trackHandle.group),
       (this.envHandle = Dv(this.scene, this.track)),
       this.trackHandle.setWeather(this.weather),
@@ -239,7 +252,11 @@ class v_ {
   applyGraphicsPreset() {
     const _pr = this.settings.graphicsPreset || "balanced",
       _sysDpr = window.devicePixelRatio || 1,
-      _cap = this._pixelCap(_pr);
+      _cap =
+        (_pr === "saver" ? 1 : _pr === "high" ? 1.35 : 1.15) *
+        (typeof this.settings.resScale == "number"
+          ? Math.max(0.6, Math.min(1, this.settings.resScale))
+          : 1);
     this.maxPixelRatio = Math.min(_sysDpr, _cap);
     this.currentPixelRatio = Math.min(
       this.currentPixelRatio,
@@ -295,7 +312,10 @@ class v_ {
         this.rafId = null;
         return;
       }
-      const _cap = this.phase === "menu" ? Math.min(30, this.settings.fpsCap || 60) : this.settings.fpsCap || 60,
+      const _cap =
+          this.phase === "menu"
+            ? Math.min(30, this.settings.fpsCap || 60)
+            : this.settings.fpsCap || 60,
         _minDt = 1e3 / _cap - 1.2;
       if (e - this._lastRenderMs < _minDt) {
         this.rafId = requestAnimationFrame(t);
@@ -333,8 +353,8 @@ class v_ {
   spawnCars(t) {
     this.clearCars();
     const e = this.getOrderedTeams(),
-      n = !t && (this.mode === "timetrial" || this.mode === "practice"),
-      s = n || t ? 1 : e.length,
+      n = t || this.mode === "timetrial" || this.mode === "practice",
+      s = n ? 1 : e.length,
       r = n ? 0 : 4,
       o = [];
     let a = 1;
@@ -381,34 +401,6 @@ class v_ {
       (this.entities.push(m), c.isPlayer && (this.playerEntity = m));
     }
     ((this.camInitialized = !1), this.updateStandings());
-  }
-  _pixelCap(pr) {
-    const _p = pr || this.settings.graphicsPreset || "balanced";
-    const _base = _p === "saver" ? 1.0 : _p === "high" ? 1.35 : 1.15;
-    return _base * (this.settings.resScale || 1);
-  }
-  _updateMonacoSea() {
-    if (this.track?.id !== "monaco" || !this.envHandle?.group) return;
-    const _ps = this.playerEntity?.state;
-    if (!_ps) return;
-    const _sea = this._monSea || (this._monSea = this.envHandle.group.getObjectByName("MonacoSeaPlane"));
-    if (!_sea) return;
-    const _u = this.track.sampleAtS(_ps.s)?.u ?? 0;
-    _sea.visible = !(_u >= 0.485 && _u <= 0.605);
-  }  _fovOff(base) {
-    return base + ((this.settings.camFov || 65) - 65);
-  }  _updateSectors() {
-    const _secs = this._sectors;
-    if (!_secs || !this.track || !this.playerEntity?.state) return;
-    const _u = this.track.sampleAtS(this.playerEntity.state.s)?.u ?? 0;
-    const _cur = Math.min(19, Math.floor(_u * 20));
-    const _tun = this.track.id === "monaco" && _u >= 0.485 && _u <= 0.605;
-    for (let k = 0; k < 20; k++) {
-      const _d = (k - _cur + 40) % 20; // 19 = one sector behind, 0..4 = current and ahead
-      let _vis = _d === 0 || _d === 19 || (_d >= 1 && _d <= 4);
-      if (_tun && k >= 12 && k <= 14) _vis = true; // tunnel exit always visible
-      _secs[k].visible = _vis;
-    }
   }
   enterMenuMode() {
     ((this.phase = "menu"),
@@ -522,7 +514,7 @@ class v_ {
     }
     ((this.camInitialized = !1), this.updateStandings());
   }
-  _setSwitchOverlay(show, label, pct) {
+  _setSwitchOverlay(show, label, pct, tid) {
     try {
       if (typeof document > "u") return;
       let el = document.getElementById("track-loading-overlay");
@@ -530,30 +522,29 @@ class v_ {
         if (el) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
-          setTimeout(() => {
-            if (el.style.opacity === "0") el.style.display = "none";
-          }, 450);
+          window.setTimeout(() => {
+            el.style.opacity === "0" && (el.style.display = "none");
+          }, 280);
         }
         return;
       }
       if (!el) {
         el = document.createElement("div");
         el.id = "track-loading-overlay";
-        el.style.transition = "opacity 450ms ease";
         el.innerHTML =
-          '<div class="tlo-box"><div class="tlo-title">LOADING CIRCUIT</div><div class="tlo-sub"></div><div class="tlo-bar"><div class="tlo-fill"></div></div></div>';
+          '<div class="tlo-scrim"></div><div class="tlo-box"><div class="tlo-bar"><div class="tlo-fill"></div></div></div>';
         document.body.appendChild(el);
       }
+      const _card = tid && _TRK[tid] ? _TRK[tid].cardImg : "";
+      if (_card) {
+        el.style.backgroundImage = `url("${_card}")`;
+        el.style.backgroundSize = "cover";
+        el.style.backgroundPosition = "center";
+      }
       el.style.display = "flex";
-      el.style.opacity = "1";
       el.style.pointerEvents = "auto";
-      const _bannerSrc = _TRK[this.selectedTrackId]?.cardImg;
-      el.style.background = _bannerSrc
-        ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.85)), url("${_bannerSrc}") center center / cover no-repeat`
-        : "";
-      const sb = el.querySelector(".tlo-sub"),
-        fl = el.querySelector(".tlo-fill");
-      sb && (sb.textContent = label || "");
+      el.style.opacity = "1";
+      const fl = el.querySelector(".tlo-fill");
       fl && (fl.style.width = `${Math.max(0, Math.min(100, pct || 0))}%`);
     } catch {}
   }
@@ -588,7 +579,7 @@ class v_ {
     f_(this.settings);
     this.personalBest = p_(tid);
     const _name = _TRK[tid].name || tid.toUpperCase();
-    this._setSwitchOverlay(!0, `Unloading previous circuit...`, 8);
+    this._setSwitchOverlay(!0, "", 8, tid);
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     let _t0 = _tm();
@@ -597,15 +588,13 @@ class v_ {
       _disposeTree(this.trackHandle.group);
       this.trackHandle = null;
     }
-    if (this.track && this.track.id === "monaco" && this.envHandle?._monPack) {
-      try { this.envHandle._monPack.dispose(); } catch {}
-    }
-    this._monSea = null;
     if (this.envHandle) {
+      try {
+        this.envHandle.monPack?.dispose?.();
+      } catch {}
       this.scene.remove(this.envHandle.group);
       _disposeTree(this.envHandle.group);
       this.envHandle = null;
-      this._sectors = null;
     }
     if (this._envCache) {
       const _sfx = `_${tid}`;
@@ -621,15 +610,14 @@ class v_ {
       this.renderer.renderLists?.dispose?.();
     } catch {}
     _perf.phases.unloadMs = +(_tm() - _t0).toFixed(2);
-    this._setSwitchOverlay(!0, `Building ${_name} layout...`, 28);
+    this._setSwitchOverlay(!0, "", 28, tid);
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     _t0 = _tm();
-_cloudSkip = this.settings.graphicsPreset === "saver";
-        this.track = ev(tid);
+    this.track = ev(tid);
     _perf.phases.splineMs = +(_tm() - _t0).toFixed(2);
     _t0 = _tm();
-    const _th = gv(this.track);
+    const _th = gv(this.track, this.settings.graphicsPreset || "balanced");
     const _thKids = _th.group.children.slice();
     _th.group.children.length = 0;
     this.scene.add(_th.group);
@@ -640,7 +628,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
     }
     this.trackHandle = _th;
     _perf.phases.trackMs = +(_tm() - _t0).toFixed(2);
-    this._setSwitchOverlay(!0, `Streaming ${_name} scenery...`, 60);
+    this._setSwitchOverlay(!0, "", 60, tid);
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     _t0 = _tm();
@@ -653,7 +641,6 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
       return;
     }
     this.envHandle = _eh;
-    this._sectors = _sectorizeEnv(_eh.group, this.track);
     _perf.phases.envMs = +(_tm() - _t0).toFixed(2);
     this.camera.far = this.track.cameraFar || 1400;
     this.camera.updateProjectionMatrix();
@@ -681,25 +668,20 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
     this.hud.setTrackMeta(this.track.def, this.track.minimapPoints);
     this.hud.showToast(_name);
     this._repositionCarsForTrack(this.phase === "menu");
-    this._setSwitchOverlay(!0, `Pre-warming shaders...`, 88);
+    this._setSwitchOverlay(!0, "", 88, tid);
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     _t0 = _tm();
-    try {
-      if (typeof this.renderer.compileAsync == "function")
-        await this.renderer.compileAsync(this.scene, this.camera);
-      else this.renderer.compile(this.scene, this.camera);
-    } catch {}
-    _perf.phases.shaderMs = +(_tm() - _t0).toFixed(2);
-    _perf.totalMs = +(_tm() - _tStart).toFixed(2);
     try {
       this.renderer.compile(this.scene, this.camera);
       this.renderer.render(this.scene, this.camera);
     } catch {}
     await this._yieldFrame();
+    if (tok !== this._switchToken || this.disposed) return;
+    _perf.phases.shaderMs = +(_tm() - _t0).toFixed(2);
     _perf.totalMs = +(_tm() - _tStart).toFixed(2);
     this._lastSwitchPerf = _perf;
-    this._setSwitchOverlay(!1, "", 100);
+    this._setSwitchOverlay(!1, "", 100, tid);
     this.emitHud();
     this.phase === "paused" ? this.render() : this.start();
   }
@@ -750,8 +732,9 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
   }
   updateSettings(t) {
     const _gpCh =
-      t.graphicsPreset !== void 0 &&
-      t.graphicsPreset !== this.settings.graphicsPreset;
+      (t.graphicsPreset !== void 0 &&
+        t.graphicsPreset !== this.settings.graphicsPreset) ||
+      (t.resScale !== void 0 && t.resScale !== this.settings.resScale);
     ((this.settings = { ...this.settings, ...t }),
       f_(this.settings),
       this.audio.setVolumes(this.settings),
@@ -759,8 +742,6 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
       this.controls.updateSettings(this.settings),
       this.hud.updateSettings(this.settings),
       _gpCh && this.applyGraphicsPreset(),
-      t.camFov !== void 0 && this.camera && ((this.camera.fov = this._fovOff(66)), this.camera.updateProjectionMatrix()),
-      t.resScale !== void 0 && ((this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, this._pixelCap())), (this.currentPixelRatio = Math.min(this.currentPixelRatio, this.maxPixelRatio)), this.resize()),
       this.emitHud(),
       this.phase === "paused" && this.render());
   }
@@ -836,8 +817,6 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
       );
     }
     this.updateCamera(t, !1);
-    this._updateMonacoSea();
-    this._updateSectors();
     const _ps = this.playerEntity?.state;
     if (_ps && this.phase === "racing") {
       const _lock = _ps.brake > 0.65 && _ps.speed > 18,
@@ -1198,7 +1177,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
     let r = 58;
     const o =
         n.onKerb && n.speed > 20 ? Math.sin(this.elapsedTime * 55) * 0.025 : 0,
-      a = (this.settings.camShake === !1 ? 0 : this.screenShake) * 0.16,
+      a = this.settings.cameraShake !== !1 ? this.screenShake * 0.16 : 0,
       l = (Math.random() - 0.5) * a,
       c = (Math.random() - 0.5) * a + o;
     const _uER = n.s / this.track.length,
@@ -1268,7 +1247,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
         this.camera.position.copy(this._desiredCamPos),
         this.camera.up.copy(this._carUp),
         this.camera.lookAt(this._desiredLook),
-        (r = this._fovOff(66)));
+        (r = 66));
     } else if (this.cameraMode === "chase") {
       const h =
           7.4 + s * 0.85 + (n.drsActive ? 0.38 : 0) + (n.ersActive ? 0.25 : 0),
@@ -1346,7 +1325,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
             .copy(n.pos)
             .addScaledVector(this._carForward, 26)
             .addScaledVector(this._carUp, 0.78),
-          (r = this._fovOff(62) + s * 10 + (n.drsActive ? 1.5 : 0)),
+          (r = 62 + s * 10 + (n.drsActive ? 1.5 : 0)),
           this.camPos.copy(this._desiredCamPos),
           this.camLook.copy(this._desiredLook),
           (this.camInitialized = !0),
@@ -1393,7 +1372,7 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
             .copy(n.pos)
             .addScaledVector(this._carForward, 30)
             .addScaledVector(this._carUp, 0.48),
-          (r = this._fovOff(66) + s * 12 + (n.drsActive ? 2 : 0)),
+          (r = 66 + s * 12 + (n.drsActive ? 2 : 0)),
           this.camPos.copy(this._desiredCamPos),
           this.camLook.copy(this._desiredLook),
           (this.camInitialized = !0),
@@ -1434,8 +1413,13 @@ _cloudSkip = this.settings.graphicsPreset === "saver";
           })(),
           this.camera.up.copy(this._carUp),
           this.camera.lookAt(this.camLook));
-    Math.abs(r - this.camera.fov) > 0.05 &&
-      ((this.camera.fov += (r - this.camera.fov) * Math.min(1, t * 6.5)),
+    const _bf =
+        typeof this.settings.cameraFov == "number"
+          ? Math.max(50, Math.min(78, this.settings.cameraFov))
+          : 60,
+      _tf = Math.max(46, Math.min(92, _bf + (r - 60)));
+    Math.abs(_tf - this.camera.fov) > 0.05 &&
+      ((this.camera.fov += (_tf - this.camera.fov) * Math.min(1, t * 6.5)),
       this.camera.updateProjectionMatrix());
   }
   updateAdaptiveResolution(t) {

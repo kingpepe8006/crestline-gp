@@ -1,4 +1,4 @@
-// Mount Panorama: spline points, corners, zones
+// tracks/bathurst/bathurst-layout.js
 const _ZgB = [
     [341.4, 1.8, -933.0],
     [214.6, 4.0, -951.0],

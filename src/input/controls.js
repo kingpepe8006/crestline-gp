@@ -1,4 +1,4 @@
-// Keyboard, touch, tilt and gamepad input
+// input/controls.js
 function Bc(i, t) {
   let e = i % t;
   return (e > t * 0.5 && (e -= t), e < -t * 0.5 && (e += t), e);
@@ -730,9 +730,18 @@ class Kv {
       const u = this.steerLeftPointers.size > 0,
         d = this.steerRightPointers.size > 0;
       u && d ? (l = this.lastButtonDir) : u ? (l = -1) : d && (l = 1);
-    } else if (this.settings.steeringMode === "slider")
-      l = this.sliderSteerValue;
-    else if (
+      const _ss =
+        typeof this.settings.steeringSensitivity == "number"
+          ? Math.max(0.5, Math.min(1.8, this.settings.steeringSensitivity))
+          : 1;
+      l *= _ss;
+    } else if (this.settings.steeringMode === "slider") {
+      const _ss =
+        typeof this.settings.steeringSensitivity == "number"
+          ? Math.max(0.5, Math.min(1.8, this.settings.steeringSensitivity))
+          : 1;
+      l = this.sliderSteerValue * _ss;
+    } else if (
       this.settings.steeringMode === "tilt" &&
       ((l = this.tiltHasSample ? this.tiltSmoothed : 0),
       Math.abs(l - this.lastTiltNeedleVisual) > 0.008)
@@ -779,11 +788,11 @@ class Kv {
       _ers =
         this.ersPointers.size > 0 ||
         this.pressedKeys.has("KeyX") ||
+        this.pressedKeys.has("ShiftLeft") ||
+        this.pressedKeys.has("ShiftRight") ||
         _gpErs,
       _rear =
-        this.rearPointers.size > 0 ||
-        this.pressedKeys.has("KeyB") ||
-        _gpRear;
+        this.rearPointers.size > 0 || this.pressedKeys.has("KeyB") || _gpRear;
     return (
       this.updatePedalVisuals(r, e, h),
       this.rearBtnEl?.classList.toggle("is-active", _rear),

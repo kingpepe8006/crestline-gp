@@ -1,4 +1,4 @@
-// Road, kerb, runoff (Pc) and barrier (Ic) meshes (all tracks; _isM = Monaco)
+// tracks/common/road-mesh.js
 function Ge(i, t, e = 0) {
   return i.pos.clone().addScaledVector(i.right, t).addScaledVector(i.up, e);
 }

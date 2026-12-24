@@ -1,4 +1,4 @@
-// Car handling, AI driving, collisions, lap timing
+// physics/car-physics.js
 const Va = [0, 28.5, 40, 51.5, 62, 72, 81, 89.5, 100],
   i_ = 2.35,
   s_ = 1.02,

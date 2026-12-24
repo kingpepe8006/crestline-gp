@@ -1,4 +1,4 @@
-// Car geometry and visuals
+// cars/car-model.js
 function Hv() {
   const _N = 144,
     t = new Float32Array(_N * 3),

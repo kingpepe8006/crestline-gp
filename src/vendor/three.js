@@ -1,4 +1,4 @@
-// Three.js library (third party, rarely edited)
+// vendor/three.js
 var Gh = Object.defineProperty;
 var Hh = (i, t, e) =>
   t in i

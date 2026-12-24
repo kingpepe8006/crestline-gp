@@ -1,4 +1,4 @@
-// _TRK: track definitions (names, banner images, laps, textures)
+// tracks/track-list.js
 const _TRK = {
   spa: {
     id: "spa",

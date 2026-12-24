@@ -1,4 +1,4 @@
-// Terrain height and painted road textures
+// tracks/common/track-textures.js
 function mv(i) {
   const _isB = i.id === "bathurst",
     _isM = i.id === "monaco",
@@ -142,6 +142,7 @@ function mv(i) {
     C.setAttribute("uv", new qe(x, 2)),
     C.setAttribute("color", new qe(M, 3)),
     C.setIndex(_),
+    (C.userData.terrainGrid = { c, h, u, d, p, g, v }),
     C.computeVertexNormals());
   const P = C.getAttribute("normal");
   for (let R = 0; R < P.count; R++) {

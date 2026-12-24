@@ -1,4 +1,4 @@
-// Start-up
+// main.js
 function qc() {
   const i = document.getElementById("game-canvas"),
     t = document.getElementById("hud-root"),

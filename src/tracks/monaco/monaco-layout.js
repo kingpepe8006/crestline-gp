@@ -1,4 +1,4 @@
-// Monaco: spline points, corners, zones, coastline, land elevation
+// tracks/monaco/monaco-layout.js
 const _FoM = [
   {
     "number": "1",

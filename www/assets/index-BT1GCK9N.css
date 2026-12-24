@@ -227,18 +227,47 @@
   .hud-track-card-meta { font-size: 8px !important; }
 }
 
+@keyframes tloFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 #track-loading-overlay {
   position: fixed; inset: 0; z-index: 9999; display: none;
   align-items: center; justify-content: center;
-  background: rgba(8, 11, 17, 0.92);
+  background: radial-gradient(circle at center, #0e1420 0%, #070a10 100%);
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  animation: tloFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .tlo-box {
-  width: min(320px, 82vw); padding: 18px 20px; border-radius: 10px;
-  background: rgba(16, 20, 28, 0.98); border: 1px solid rgba(255, 255, 255, 0.14);
-  font-family: system-ui, -apple-system, sans-serif; color: #f1f5f9;
+  width: min(280px, 72vw); padding: 0; border-radius: 999px;
+  background: transparent; border: none;
 }
-.tlo-title { font-size: 13px; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 6px; }
-.tlo-sub { font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
-.tlo-bar { height: 5px; width: 100%; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; }
-.tlo-fill { height: 100%; width: 0%; background: #f2c12e; transition: width 120ms linear; }
+.tlo-title, .tlo-sub { display: none !important; }
+.tlo-bar {
+  height: 6px; width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px; overflow: hidden;
+}
+.tlo-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #f59e0b, #f2c12e, #fde047);
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgba(242, 193, 46, 0.55);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width;
+}
+/* Ensure settings toggles (including Haptic Feedback) are never clipped on landscape mobile screens */
+.hud-drawer-body { -webkit-overflow-scrolling: touch; }
+.hud-drawer-body > * { flex-shrink: 0; }
+.hud-toggle-list { flex-shrink: 0; }
+/* v8.21: Dark scrim + smooth fade transition for circuit card loading screen */
+#track-loading-overlay {
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: #070a10;
+}
+.tlo-scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(7, 10, 16, 0.58) 0%, rgba(7, 10, 16, 0.78) 100%);
+  pointer-events: none;
+}
+.tlo-box { position: relative; z-index: 1; }

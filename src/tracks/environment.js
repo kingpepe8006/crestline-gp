@@ -1,8 +1,40 @@
-// Dv(): scenery for Spa, Bathurst and Monaco (foliage, stands, lights)
+// tracks/environment.js
 function Dv(i, t) {
   const _isB = t.id === "bathurst",
     _isM = t.id === "monaco",
     e = new Re();
+  let _envMonPack = null,
+    _monSeaMesh = null;
+  const _terrGeo = (() => {
+    let _f = null;
+    i.traverse((o) => {
+      if (!_f && o.isMesh && o.geometry && o.geometry.userData && o.geometry.userData.terrainGrid) _f = o.geometry;
+    });
+    return _f;
+  })();
+  const _gy = (x, z) => {
+    const _tg = _terrGeo && !_isM ? _terrGeo.userData.terrainGrid : null;
+    if (!_tg) return ko(x, z, r, _isB, _isM);
+    const _pos = _terrGeo.getAttribute("position");
+    const fx = ((x - _tg.c) / (_tg.h - _tg.c)) * _tg.p,
+      fz = ((z - _tg.u) / (_tg.d - _tg.u)) * _tg.g;
+    if (fx < 0 || fz < 0 || fx > _tg.p || fz > _tg.g) return ko(x, z, r, _isB, _isM);
+    const i0 = Math.min(_tg.p - 1, Math.floor(fx)),
+      j0 = Math.min(_tg.g - 1, Math.floor(fz)),
+      tx = fx - i0,
+      tz = fz - j0;
+    const hAt = (a, b) => _pos.getY(b * _tg.v + a);
+    return (
+      (hAt(i0, j0) * (1 - tx) + hAt(i0 + 1, j0) * tx) * (1 - tz) +
+      (hAt(i0, j0 + 1) * (1 - tx) + hAt(i0 + 1, j0 + 1) * tx) * tz
+    );
+  };
+  const _cullSectors = Array.from({ length: 20 }, (_, si) => {
+    const g = new Re();
+    g.name = `Sector_${si}`;
+    return g;
+  });
+  for (let _si = 0; _si < 20; _si++) e.add(_cullSectors[_si]);
   ((e.name = _isB
     ? "BathurstEnvironment"
     : _isM
@@ -1325,6 +1357,22 @@ function Dv(i, t) {
       stoneTex: _monStoneTex,
       limestoneTex: _monLimeTex,
     });
+    _envMonPack = _monPack;
+    const _monTexList = [
+      _monFacTex,
+      _monTowerTex,
+      _monTownTex,
+      _monRoofTex,
+      _monStoneTex,
+      _monLimeTex,
+    ];
+    _monPack.dispose = () => {
+      for (const _tx of _monTexList) {
+        try {
+          _tx && _tx.dispose && _tx.dispose();
+        } catch {}
+      }
+    };
     const _mb = _monPack.builders,
       _pog = _monPack.placeOnGround;
     const _monGroundY = (gx, gz) => _monLandElev(gx, gz, r).ft;
@@ -1550,6 +1598,7 @@ function Dv(i, t) {
       _sea.name = "MonacoSeaPlane";
       _sea.rotation.x = -Math.PI / 2;
       _sea.position.set(950, -0.15, 220);
+      _monSeaMesh = _sea;
       e.add(_sea);
     }
     // Port Hercule Stone Quays along _hbPoly + 54 Instanced Yachts
@@ -2439,6 +2488,11 @@ function Dv(i, t) {
       const _cityGrp = new Re();
       _cityGrp.name = "MonacoCity500";
       _cityGrp.userData.buildingCount = _bSpecs500.length;
+      const _citySec = Array.from({ length: 20 }, (_, si) => {
+        const g = new Re();
+        g.name = `MonacoCity_S${si}`;
+        return g;
+      });
       let _cSeed = 20250525;
       const _cRnd = () => (
         (_cSeed = (_cSeed * 1664525 + 1013904223) >>> 0),
@@ -2487,16 +2541,25 @@ function Dv(i, t) {
           bg.add(pM);
         }
         _pog(bg, _monGroundY, cx, cz, 2.0);
-        _cityGrp.add(bg);
+        const _bns = t.findNearestS(new L(cx, 0, cz));
+        const _bsi = Math.max(
+          0,
+          Math.min(19, Math.floor((_bns / t.length) * 20)),
+        );
+        _citySec[_bsi].add(bg);
       }
-      _mergeStaticGroup(_cityGrp, new Set());
-      _cityGrp.traverse((o) => {
-        if (o.isMesh) {
-          o.castShadow = !1;
-          o.receiveShadow = !0;
+      for (let _si = 0; _si < 20; _si++) {
+        if (_citySec[_si].children.length > 0) {
+          _mergeStaticGroup(_citySec[_si], new Set());
+          _citySec[_si].traverse((o) => {
+            if (o.isMesh) {
+              o.castShadow = !1;
+              o.receiveShadow = !0;
+            }
+          });
+          _cullSectors[_si].add(_citySec[_si]);
         }
-      });
-      e.add(_cityGrp);
+      }
       // Trackside safety props, promenade sidewalks & Riviera palms/cypresses (clear of sea & pit)
       for (const _su of [0.074, 0.225, 0.318, 0.63, 0.79, 0.848]) {
         const _spProps = _mb.buildTracksideSafetyProps();
@@ -2879,7 +2942,7 @@ function Dv(i, t) {
           break;
         }
       if (ve) continue;
-      const he = ko(Ce, we, r, _isB, _isM),
+      const he = _gy(Ce, we),
         ae = new Re();
       (ae.position.set(Ce, he, we), (ae.rotation.y = n() * Math.PI * 2));
       const Ne = 8 + n() * 6,
@@ -2970,26 +3033,21 @@ function Dv(i, t) {
     _n = [],
     Ii = pe + Kt,
     Ni = Ii * 10;
-  let _tsB = !1;
   for (let T = 0; T < Ni && Fe.length + je.length < Ii; T++) {
     let B = 0,
       q = 0;
-    _tsB = !1;
-    if (T < Ii * 7) {
+    if (T < Ii * 6.5) {
       const Q = t.samples[Math.floor(n() * t.samples.length)],
         ht = Hn(Q, new L()),
         nt = n() > 0.48 ? 1 : -1,
         qt =
-          Q.width * 0.5 +
-          Math.max(Q.runoffLeft, Q.runoffRight) +
-          6 +
-          (_tsB = n() < 0.65) ? 6 + n() * 36 : Math.pow(n(), 1.25) * 145;
-      ((B = Q.pos.x + ht.x * nt * qt + (n() - 0.5) * 16),
-        (q = Q.pos.z + ht.z * nt * qt + (n() - 0.5) * 16));
+          Q.width * 0.5 + Math.max(Q.runoffLeft, Q.runoffRight) + 6 + n() * 36;
+      ((B = Q.pos.x + ht.x * nt * qt + (n() - 0.5) * 10),
+        (q = Q.pos.z + ht.z * nt * qt + (n() - 0.5) * 10));
     } else
       ((B = s.minX - 175 + n() * (s.maxX - s.minX + 350)),
         (q = s.minZ - 175 + n() * (s.maxZ - s.minZ + 350)));
-    if (!Tt(B, q, _tsB ? 3.8 : 6.2)) continue;
+    if (!Tt(B, q, 3.8)) continue;
     const O = ge(B, q, 5.4, 3.6);
     if (!O.ok || !O.nearest || O.horizDist === void 0) continue;
     if (O.nearest.u >= 0.145 && O.nearest.u <= 0.258) {
@@ -2999,7 +3057,7 @@ function Dv(i, t) {
       if (ht > 0 && ht < nt + 3) continue;
     }
     if (_isM && O.nearest.u >= 0.48 && O.nearest.u <= 0.615) continue;
-    const F = ko(B, q, r, _isB, _isM);
+    const F = _gy(B, q);
     if (_isM && F < 1.2) continue;
     if ((se(B, q, 3.2), Fe.length < pe && (je.length >= Kt || n() < 0.6))) {
       const Q = 11.5 + n() * 9.5,
@@ -3037,7 +3095,8 @@ function Dv(i, t) {
       H =
         B.width * 0.5 +
         Math.max(B.runoffLeft, B.runoffRight) +
-        (n() < 0.65 ? 6 + n() * 36 : 2.8 + Math.pow(n(), 1.35) * 42),
+        2.8 +
+        Math.pow(n(), 1.35) * 42,
       Q = B.pos.x + q.x * O * H + (n() - 0.5) * 10,
       ht = B.pos.z + q.z * O * H + (n() - 0.5) * 10,
       nt = ge(Q, ht, 2.5, 1.5);
@@ -3048,7 +3107,7 @@ function Dv(i, t) {
         bt = nt.nearest.width * 0.5 + nt.nearest.runoffRight + 26;
       if (Ot > 0 && Ot < bt + 2) continue;
     }
-    const zt = ko(Q, ht, r, _isB, _isM),
+    const zt = _gy(Q, ht),
       qt = 0.7 + n() * 0.38;
     if (_isM && (zt < 1.2 || (nt.nearest.u >= 0.48 && nt.nearest.u <= 0.615)))
       continue;
@@ -3062,8 +3121,8 @@ function Dv(i, t) {
       color: new Mt(qt * 0.9, qt, qt * 0.8),
     });
   }
-    {
-    const _pDummy = new He();
+  {
+    const _pDummy = new Re();
     const _pSpots = (re) => (t.corners || []).filter((c) => re.test(c.name)).map((c) => c.s);
     const _pCfg = _isM
       ? { brake: _pSpots(/mirabeau|casino|portier|rascasse/i), chalet: [], palm: _pSpots(/mirabeau|casino/i), marshal: _pSpots(/mirabeau|casino|rascasse/i) }
@@ -3080,7 +3139,7 @@ function Dv(i, t) {
           const side = k % 2 === 0 ? 1 : -1;
           const off = samp.width * 0.5 + Math.max(samp.runoffLeft, samp.runoffRight) + offMin + n() * offRange;
           const x = samp.pos.x + rv.x * side * off, z = samp.pos.z + rv.z * side * off;
-          out.push({ x, y: ko(x, z, r, _isB, _isM), z, ry: Math.atan2(rv.x, rv.z), k });
+          out.push({ x, y: _gy(x, z), z, ry: Math.atan2(rv.x, rv.z), k });
         }
       return out;
     };
@@ -3103,9 +3162,12 @@ function Dv(i, t) {
       for (let j = 0; j < 3; j++) _tyreRows.push({ ...p, oy: 0.25 + j * 0.5 });
     for (const p of _pPlace(_pCfg.marshal, 2, 20, 4, 4))
       (_postRows.push({ ...p, oy: 0.8 }), _flagRows.push({ ...p, oy: 1.5 }));
-    for (const p of _pPlace(_pCfg.chalet, 4, 60, 16, 8))
-      (p.k % 2 === 0 ? _chalRows : _tentRows).push({ ...p, oy: p.k % 2 === 0 ? 1.6 : 1.2 }),
-        p.k % 2 === 0 && _roofRows.push({ ...p, oy: 4.3 });
+    for (const p of _pPlace(_pCfg.chalet, 4, 60, 16, 8)) {
+      if (p.k % 2 === 0) {
+        _chalRows.push({ ...p, oy: 1.6 });
+        _roofRows.push({ ...p, oy: 4.3 });
+      } else _tentRows.push({ ...p, oy: 1.2 });
+    }
     for (const p of _pPlace(_pCfg.palm, 2, 30, 1.5, 1.5)) {
       _trunkRows.push({ ...p, oy: 2.5 });
       _crownRows.push({ ...p, oy: 5.4 });
@@ -3752,8 +3814,7 @@ function Dv(i, t) {
       m.shadow.mapSize.set(sz, sz);
       m.shadow.map && (m.shadow.map.dispose(), (m.shadow.map = null));
     }
-    const fac =
-      pr === "saver" ? 0.4 : pr === "balanced" ? 0.8 : 1;
+    const fac = pr === "saver" ? 0.4 : pr === "balanced" ? 0.8 : 1;
     for (let F = 0; F < _folMeshes.length; F++)
       _folMeshes[F][0].count = Math.max(1, Math.round(_folMeshes[F][1] * fac));
     const _rCnt =
@@ -3766,13 +3827,144 @@ function Dv(i, t) {
           : 2500;
     _.lines.geometry.setDrawRange(0, _rCnt * 2);
   };
+  // v8.21: Extra sector-bucketed instanced trackside props
+  {
+    const _pxM = new Yt({ color: 0xdc2626, roughness: 0.75, metalness: 0.05 });
+    const _pxW = new Yt({ color: 0xf1f5f9, roughness: 0.78, metalness: 0.04 });
+    const _pxT = new Yt({ color: 0x1e293b, roughness: 0.92, metalness: 0.02 });
+    const _pxG = new Yt({ color: 0x3f6212, roughness: 0.88, metalness: 0.02 });
+    const _pMat = new He();
+    const _addS = (u, obj) => {
+      const si = Math.max(0, Math.min(19, Math.floor((((u % 1) + 1) % 1) * 20)));
+      _cullSectors[si].add(obj);
+    };
+    const _placeTireStack = (u, side, dist) => {
+      const sm = t.sampleAtS((((u % 1) + 1) % 1) * t.length),
+        rt = Hn(sm, new L());
+      const grp = new Re();
+      const g = new hn(0.45, 0.45, 0.32, 10);
+      for (let k = 0; k < 3; k++) {
+        const m = new Y(g, k === 1 ? _pxM : _pxT);
+        m.position.y = 0.16 + k * 0.31;
+        grp.add(m);
+      }
+      const off =
+        sm.width * 0.5 + Math.max(sm.runoffLeft, sm.runoffRight) + dist;
+      grp.position.set(
+        sm.pos.x + rt.x * side * off,
+        sm.pos.y,
+        sm.pos.z + rt.z * side * off,
+      );
+      _addS(u, grp);
+    };
+    const _placeTent = (u, side, dist) => {
+      const sm = t.sampleAtS((((u % 1) + 1) % 1) * t.length),
+        rt = Hn(sm, new L());
+      const grp = new Re();
+      const b = new Y(new yt(5.5, 2.8, 4.2), _pxW);
+      b.position.y = 1.4;
+      const rf = new Y(new Yr(4.2, 1.9, 4), _pxM);
+      rf.position.y = 3.7;
+      rf.rotation.y = Math.PI * 0.25;
+      grp.add(b, rf);
+      const off =
+        sm.width * 0.5 + Math.max(sm.runoffLeft, sm.runoffRight) + dist;
+      grp.position.set(
+        sm.pos.x + rt.x * side * off,
+        sm.pos.y,
+        sm.pos.z + rt.z * side * off,
+      );
+      grp.rotation.y = Math.atan2(sm.tangent.x, sm.tangent.z);
+      _addS(u, grp);
+    };
+    const _placeMarshal = (u, side, dist) => {
+      const sm = t.sampleAtS((((u % 1) + 1) % 1) * t.length),
+        rt = Hn(sm, new L());
+      const grp = new Re();
+      const b = new Y(new yt(2.2, 2.5, 2.0), _pxW);
+      b.position.y = 1.25;
+      const rf = new Y(new yt(2.5, 0.25, 2.3), _pxM);
+      rf.position.y = 2.6;
+      grp.add(b, rf);
+      const off =
+        sm.width * 0.5 + Math.max(sm.runoffLeft, sm.runoffRight) + dist;
+      grp.position.set(
+        sm.pos.x + rt.x * side * off,
+        sm.pos.y,
+        sm.pos.z + rt.z * side * off,
+      );
+      grp.rotation.y = Math.atan2(sm.tangent.x, sm.tangent.z);
+      _addS(u, grp);
+    };
+    if (!_isM && !_isB) {
+      // Spa: heavy braking tire stacks, marshal posts, Kemmel/Pouhon tents/chalets
+      for (const u of [0.076, 0.348, 0.432, 0.558, 0.946]) {
+        _placeTireStack(u, 1, 1.8);
+        _placeTireStack(u, -1, 1.8);
+        _placeMarshal(u, 1, 4.8);
+      }
+      for (const u of [0.27, 0.29, 0.31, 0.33, 0.5, 0.52, 0.54, 0.56]) {
+        _placeTent(u, 1, 14);
+        _placeTent(u + 0.008, -1, 16);
+      }
+    } else if (_isB) {
+      // Bathurst: tire stacks, marshal posts, Skyline/Mountain Straight tents/chalets
+      for (const u of [0.12, 0.22, 0.48, 0.66, 0.86]) {
+        _placeTireStack(u, 1, 1.8);
+        _placeTireStack(u, -1, 1.8);
+        _placeMarshal(u, -1, 4.5);
+      }
+      for (const u of [0.14, 0.16, 0.18, 0.2, 0.58, 0.6, 0.62, 0.64]) {
+        _placeTent(u, 1, 14);
+        _placeTent(u + 0.006, -1, 16);
+      }
+    } else {
+      // Monaco: Riviera palms/planters along Mirabeau & Casino Square
+      for (const u of [0.21, 0.225, 0.24, 0.255, 0.27, 0.285, 0.3, 0.315]) {
+        const sm = t.sampleAtS(u * t.length),
+          rt = Hn(sm, new L());
+        const grp = new Re();
+        const pl = new Y(new yt(1.6, 0.85, 1.6), _pxW);
+        pl.position.y = 0.42;
+        const tr = new Y(new hn(0.16, 0.24, 4.2, 6), _pxT);
+        tr.position.y = 2.6;
+        const cr = new Y(new Yr(1.8, 1.5, 7), _pxG);
+        cr.position.y = 5.1;
+        grp.add(pl, tr, cr);
+        const off =
+          sm.width * 0.5 + Math.max(sm.runoffLeft, sm.runoffRight) + 2.8;
+        grp.position.set(
+          sm.pos.x + rt.x * off,
+          sm.pos.y,
+          sm.pos.z + rt.z * off,
+        );
+        _addS(u, grp);
+      }
+    }
+  }
+  const _applySecCull = (fp) => {
+    if (!fp) return;
+    const _ns = t.findNearestS(fp),
+      _u = _ns / t.length,
+      _inTun = _isM && _u >= 0.485 && _u <= 0.605;
+    if (_monSeaMesh) _monSeaMesh.visible = !_inTun;
+    const _cs = Math.max(0, Math.min(19, Math.floor(_u * 20)));
+    for (let _i = 0; _i < 20; _i++) {
+      const _rel = (_i - _cs + 40) % 20; // 19 = one behind; 0..4 = current + 4 ahead
+      let _vis = _rel === 0 || _rel === 19 || (_rel >= 1 && _rel <= 4);
+      if (_inTun && _i >= 12 && _i <= 14) _vis = true; // tunnel exit always visible
+      _cullSectors[_i].visible = _vis;
+    }
+  };
   return (
     tt(0, 0.016, t.samples[0].pos, 0.25),
     {
       group: e,
-      update: tt,
+      update: (a, b, c, d, f) => {
+        _applySecCull(c);
+        tt(a, b, c, d, f);
+      },
       setStartLights: V,
-      _monPack: typeof _monPack !== "undefined" ? _monPack : null,
       setWeather: j,
       setQuality: _sq,
       setFlagMode: (fm) => {
@@ -3782,30 +3974,9 @@ function Dv(i, t) {
         _flashActive = fa;
       },
       sunLight: m,
+      monPack: _envMonPack,
+      seaMesh: _monSeaMesh,
+      sectors: _cullSectors,
     }
   );
-}
-
-function _sectorizeEnv(group, t) {
-  if (!group || !t || !t.samples) return null;
-  const secs = [];
-  for (let k = 0; k < 20; k++) {
-    const g = new He();
-    g.name = "Sector_" + k;
-    secs.push(g);
-    group.add(g);
-  }
-  group.updateMatrixWorld(true);
-  for (const c of group.children.slice()) {
-    if (secs.includes(c) || !c.isMesh || c.isInstancedMesh || !c.geometry) continue;
-    const geo = c.geometry;
-    if (!geo.boundingSphere) geo.computeBoundingSphere();
-    if (!geo.boundingSphere || geo.boundingSphere.radius > 30) continue;
-    c.updateMatrixWorld(true);
-    const ctr = geo.boundingSphere.center.clone().applyMatrix4(c.matrixWorld);
-    const samp = t.sampleAtS(t.findNearestS(ctr));
-    const u = samp ? samp.u : 0;
-    secs[Math.min(19, Math.max(0, Math.floor(u * 20)))].add(c);
-  }
-  return secs;
 }

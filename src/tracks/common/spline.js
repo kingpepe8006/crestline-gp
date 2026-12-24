@@ -1,4 +1,4 @@
-// Track spline sampling and width/runoff math (all tracks)
+// tracks/common/spline.js
 function ev(tid = "spa") {
   const _td = _TRK[tid] || _TRK.spa,
     _Ie = _td.Ie,

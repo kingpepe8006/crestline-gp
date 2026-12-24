@@ -1,4 +1,4 @@
-// GPU tier detection, shared textures, clearcoat, static mesh merging
+// renderer/gpu-helpers.js
 const _sharedTexLoader = new Rh(),
   _carTexCache = new Map();
 let _cloudNoiseTex = null,

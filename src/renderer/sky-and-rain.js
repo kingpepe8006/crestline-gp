@@ -1,4 +1,4 @@
-// Wind/crowd shaders, sky dome, rain
+// renderer/sky-and-rain.js
 function Vo(i, t, e, n, s) {
   ((i.customProgramCacheKey = () => s),
     (i.onBeforeCompile = (r) => {

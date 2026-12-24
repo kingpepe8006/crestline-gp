@@ -1,4 +1,4 @@
-// Sky and weather colours per track
+// renderer/sky-presets.js
 const Bo = {
   dry: {
     zenith: new Mt("#2c5d99"),
