@@ -2970,9 +2970,11 @@ function Dv(i, t) {
     _n = [],
     Ii = pe + Kt,
     Ni = Ii * 10;
+  let _tsB = !1;
   for (let T = 0; T < Ni && Fe.length + je.length < Ii; T++) {
     let B = 0,
       q = 0;
+    _tsB = !1;
     if (T < Ii * 7) {
       const Q = t.samples[Math.floor(n() * t.samples.length)],
         ht = Hn(Q, new L()),
@@ -2981,13 +2983,13 @@ function Dv(i, t) {
           Q.width * 0.5 +
           Math.max(Q.runoffLeft, Q.runoffRight) +
           6 +
-          Math.pow(n(), 1.25) * 145;
+          (_tsB = n() < 0.65) ? 6 + n() * 36 : Math.pow(n(), 1.25) * 145;
       ((B = Q.pos.x + ht.x * nt * qt + (n() - 0.5) * 16),
         (q = Q.pos.z + ht.z * nt * qt + (n() - 0.5) * 16));
     } else
       ((B = s.minX - 175 + n() * (s.maxX - s.minX + 350)),
         (q = s.minZ - 175 + n() * (s.maxZ - s.minZ + 350)));
-    if (!Tt(B, q, 6.2)) continue;
+    if (!Tt(B, q, _tsB ? 3.8 : 6.2)) continue;
     const O = ge(B, q, 5.4, 3.6);
     if (!O.ok || !O.nearest || O.horizDist === void 0) continue;
     if (O.nearest.u >= 0.145 && O.nearest.u <= 0.258) {
@@ -3035,8 +3037,7 @@ function Dv(i, t) {
       H =
         B.width * 0.5 +
         Math.max(B.runoffLeft, B.runoffRight) +
-        2.8 +
-        Math.pow(n(), 1.35) * 42,
+        (n() < 0.65 ? 6 + n() * 36 : 2.8 + Math.pow(n(), 1.35) * 42),
       Q = B.pos.x + q.x * O * H + (n() - 0.5) * 10,
       ht = B.pos.z + q.z * O * H + (n() - 0.5) * 10,
       nt = ge(Q, ht, 2.5, 1.5);
@@ -3060,6 +3061,65 @@ function Dv(i, t) {
       rotY: n() * Math.PI * 2,
       color: new Mt(qt * 0.9, qt, qt * 0.8),
     });
+  }
+    {
+    const _pDummy = new He();
+    const _pSpots = (re) => (t.corners || []).filter((c) => re.test(c.name)).map((c) => c.s);
+    const _pCfg = _isM
+      ? { brake: _pSpots(/mirabeau|casino|portier|rascasse/i), chalet: [], palm: _pSpots(/mirabeau|casino/i), marshal: _pSpots(/mirabeau|casino|rascasse/i) }
+      : _isB
+        ? { brake: _pSpots(/hell|griffin|chase|hairpin/i), chalet: _pSpots(/skyline|mountain/i), palm: [], marshal: _pSpots(/skyline|mountain|hell/i) }
+        : { brake: _pSpots(/source|bus ?stop|pouhon|stavelot/i), chalet: _pSpots(/kemmel|pouhon/i), palm: [], marshal: _pSpots(/eau rouge|raidillon|kemmel/i) };
+    const _pPlace = (sArr, count, spanM, offMin, offRange) => {
+      const out = [];
+      for (const s0 of sArr)
+        for (let k = 0; k < count; k++) {
+          const samp = t.sampleAtS(s0 + (count > 1 ? (k / (count - 1) - 0.5) * spanM : 0));
+          if (!samp) continue;
+          const rv = Hn(samp, new L());
+          const side = k % 2 === 0 ? 1 : -1;
+          const off = samp.width * 0.5 + Math.max(samp.runoffLeft, samp.runoffRight) + offMin + n() * offRange;
+          const x = samp.pos.x + rv.x * side * off, z = samp.pos.z + rv.z * side * off;
+          out.push({ x, y: ko(x, z, r, _isB, _isM), z, ry: Math.atan2(rv.x, rv.z), k });
+        }
+      return out;
+    };
+    const _pInst = (geo, mat, rows) => {
+      if (!rows.length) return;
+      const m = new ii(geo, mat, rows.length);
+      rows.forEach((q, i) => {
+        _pDummy.position.set(q.x, q.y + q.oy, q.z);
+        _pDummy.rotation.set(0, q.ry, 0);
+        _pDummy.scale.set(1, 1, 1);
+        _pDummy.updateMatrix();
+        m.setMatrixAt(i, _pDummy.matrix);
+      });
+      m.instanceMatrix.needsUpdate = !0;
+      m.receiveShadow = !0;
+      e.add(m);
+    };
+    const _tyreRows = [], _postRows = [], _flagRows = [], _chalRows = [], _tentRows = [], _roofRows = [], _trunkRows = [], _crownRows = [], _plantRows = [];
+    for (const p of _pPlace(_pCfg.brake, 3, 10, 3.0, 2.0))
+      for (let j = 0; j < 3; j++) _tyreRows.push({ ...p, oy: 0.25 + j * 0.5 });
+    for (const p of _pPlace(_pCfg.marshal, 2, 20, 4, 4))
+      (_postRows.push({ ...p, oy: 0.8 }), _flagRows.push({ ...p, oy: 1.5 }));
+    for (const p of _pPlace(_pCfg.chalet, 4, 60, 16, 8))
+      (p.k % 2 === 0 ? _chalRows : _tentRows).push({ ...p, oy: p.k % 2 === 0 ? 1.6 : 1.2 }),
+        p.k % 2 === 0 && _roofRows.push({ ...p, oy: 4.3 });
+    for (const p of _pPlace(_pCfg.palm, 2, 30, 1.5, 1.5)) {
+      _trunkRows.push({ ...p, oy: 2.5 });
+      _crownRows.push({ ...p, oy: 5.4 });
+    }
+    for (const p of _pPlace(_pCfg.palm, 2, 30, 0.2, 0.6)) _plantRows.push({ ...p, oy: 0.39 });
+    _pInst(new hn(0.42, 0.42, 0.5, 12), new Yt({ color: "#1b1b1b", roughness: 0.9, metalness: 0 }), _tyreRows);
+    _pInst(new yt(0.12, 1.6, 0.12), new Yt({ color: "#222222", roughness: 0.6, metalness: 0.3 }), _postRows);
+    _pInst(new yt(0.9, 0.5, 0.05), new Yt({ color: "#f2c12e", roughness: 0.7, metalness: 0 }), _flagRows);
+    _pInst(new yt(6, 3.2, 4), new Yt({ color: "#efe9dc", roughness: 0.8, metalness: 0 }), _chalRows);
+    _pInst(new hn(0, 3.5, 2.2, 4), new Yt({ color: "#6b2a2a", roughness: 0.8, metalness: 0 }), _roofRows);
+    _pInst(new yt(5, 2.4, 5), new Yt({ color: "#d61f26", roughness: 0.85, metalness: 0 }), _tentRows);
+    _pInst(new hn(0.18, 0.24, 5, 6), new Yt({ color: "#6b4f2a", roughness: 0.9, metalness: 0 }), _trunkRows);
+    _pInst(new hn(0, 1.8, 1.4, 6), new Yt({ color: "#2f6b2f", roughness: 0.9, metalness: 0 }), _crownRows);
+    _pInst(new yt(2.5, 0.78, 1.15), new Yt({ color: "#8a8f96", roughness: 0.9, metalness: 0 }), _plantRows);
   }
   const tr = new Yt({ color: "#463526", roughness: 0.96, metalness: 0 }),
     ys = new Yt({
@@ -3693,7 +3753,7 @@ function Dv(i, t) {
       m.shadow.map && (m.shadow.map.dispose(), (m.shadow.map = null));
     }
     const fac =
-      pr === "saver" ? 0.4 : pr === "balanced" ? (_isMidGpu ? 0.56 : 0.72) : 1;
+      pr === "saver" ? 0.4 : pr === "balanced" ? 0.8 : 1;
     for (let F = 0; F < _folMeshes.length; F++)
       _folMeshes[F][0].count = Math.max(1, Math.round(_folMeshes[F][1] * fac));
     const _rCnt =
@@ -3724,4 +3784,28 @@ function Dv(i, t) {
       sunLight: m,
     }
   );
+}
+
+function _sectorizeEnv(group, t) {
+  if (!group || !t || !t.samples) return null;
+  const secs = [];
+  for (let k = 0; k < 20; k++) {
+    const g = new He();
+    g.name = "Sector_" + k;
+    secs.push(g);
+    group.add(g);
+  }
+  group.updateMatrixWorld(true);
+  for (const c of group.children.slice()) {
+    if (secs.includes(c) || !c.isMesh || c.isInstancedMesh || !c.geometry) continue;
+    const geo = c.geometry;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    if (!geo.boundingSphere || geo.boundingSphere.radius > 30) continue;
+    c.updateMatrixWorld(true);
+    const ctr = geo.boundingSphere.center.clone().applyMatrix4(c.matrixWorld);
+    const samp = t.sampleAtS(t.findNearestS(ctr));
+    const u = samp ? samp.u : 0;
+    secs[Math.min(19, Math.max(0, Math.floor(u * 20)))].add(c);
+  }
+  return secs;
 }

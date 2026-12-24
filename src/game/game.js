@@ -395,6 +395,20 @@ class v_ {
     if (!_sea) return;
     const _u = this.track.sampleAtS(_ps.s)?.u ?? 0;
     _sea.visible = !(_u >= 0.485 && _u <= 0.605);
+  }  _fovOff(base) {
+    return base + ((this.settings.camFov || 65) - 65);
+  }  _updateSectors() {
+    const _secs = this._sectors;
+    if (!_secs || !this.track || !this.playerEntity?.state) return;
+    const _u = this.track.sampleAtS(this.playerEntity.state.s)?.u ?? 0;
+    const _cur = Math.min(19, Math.floor(_u * 20));
+    const _tun = this.track.id === "monaco" && _u >= 0.485 && _u <= 0.605;
+    for (let k = 0; k < 20; k++) {
+      const _d = (k - _cur + 40) % 20; // 19 = one sector behind, 0..4 = current and ahead
+      let _vis = _d === 0 || _d === 19 || (_d >= 1 && _d <= 4);
+      if (_tun && k >= 12 && k <= 14) _vis = true; // tunnel exit always visible
+      _secs[k].visible = _vis;
+    }
   }
   enterMenuMode() {
     ((this.phase = "menu"),
@@ -591,6 +605,7 @@ class v_ {
       this.scene.remove(this.envHandle.group);
       _disposeTree(this.envHandle.group);
       this.envHandle = null;
+      this._sectors = null;
     }
     if (this._envCache) {
       const _sfx = `_${tid}`;
@@ -610,7 +625,8 @@ class v_ {
     await this._yieldFrame();
     if (tok !== this._switchToken || this.disposed) return;
     _t0 = _tm();
-    this.track = ev(tid);
+_cloudSkip = this.settings.graphicsPreset === "saver";
+        this.track = ev(tid);
     _perf.phases.splineMs = +(_tm() - _t0).toFixed(2);
     _t0 = _tm();
     const _th = gv(this.track);
@@ -637,6 +653,7 @@ class v_ {
       return;
     }
     this.envHandle = _eh;
+    this._sectors = _sectorizeEnv(_eh.group, this.track);
     _perf.phases.envMs = +(_tm() - _t0).toFixed(2);
     this.camera.far = this.track.cameraFar || 1400;
     this.camera.updateProjectionMatrix();
@@ -742,6 +759,8 @@ class v_ {
       this.controls.updateSettings(this.settings),
       this.hud.updateSettings(this.settings),
       _gpCh && this.applyGraphicsPreset(),
+      t.camFov !== void 0 && this.camera && ((this.camera.fov = this._fovOff(66)), this.camera.updateProjectionMatrix()),
+      t.resScale !== void 0 && ((this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, this._pixelCap())), (this.currentPixelRatio = Math.min(this.currentPixelRatio, this.maxPixelRatio)), this.resize()),
       this.emitHud(),
       this.phase === "paused" && this.render());
   }
@@ -818,6 +837,7 @@ class v_ {
     }
     this.updateCamera(t, !1);
     this._updateMonacoSea();
+    this._updateSectors();
     const _ps = this.playerEntity?.state;
     if (_ps && this.phase === "racing") {
       const _lock = _ps.brake > 0.65 && _ps.speed > 18,
@@ -1178,7 +1198,7 @@ class v_ {
     let r = 58;
     const o =
         n.onKerb && n.speed > 20 ? Math.sin(this.elapsedTime * 55) * 0.025 : 0,
-      a = this.screenShake * 0.16,
+      a = (this.settings.camShake === !1 ? 0 : this.screenShake) * 0.16,
       l = (Math.random() - 0.5) * a,
       c = (Math.random() - 0.5) * a + o;
     const _uER = n.s / this.track.length,
@@ -1248,7 +1268,7 @@ class v_ {
         this.camera.position.copy(this._desiredCamPos),
         this.camera.up.copy(this._carUp),
         this.camera.lookAt(this._desiredLook),
-        (r = 66));
+        (r = this._fovOff(66)));
     } else if (this.cameraMode === "chase") {
       const h =
           7.4 + s * 0.85 + (n.drsActive ? 0.38 : 0) + (n.ersActive ? 0.25 : 0),
@@ -1326,7 +1346,7 @@ class v_ {
             .copy(n.pos)
             .addScaledVector(this._carForward, 26)
             .addScaledVector(this._carUp, 0.78),
-          (r = 62 + s * 10 + (n.drsActive ? 1.5 : 0)),
+          (r = this._fovOff(62) + s * 10 + (n.drsActive ? 1.5 : 0)),
           this.camPos.copy(this._desiredCamPos),
           this.camLook.copy(this._desiredLook),
           (this.camInitialized = !0),
@@ -1373,7 +1393,7 @@ class v_ {
             .copy(n.pos)
             .addScaledVector(this._carForward, 30)
             .addScaledVector(this._carUp, 0.48),
-          (r = 66 + s * 12 + (n.drsActive ? 2 : 0)),
+          (r = this._fovOff(66) + s * 12 + (n.drsActive ? 2 : 0)),
           this.camPos.copy(this._desiredCamPos),
           this.camLook.copy(this._desiredLook),
           (this.camInitialized = !0),

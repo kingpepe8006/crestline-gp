@@ -790,7 +790,7 @@ class Kv {
       {
         throttle: r,
         brake: e,
-        steer: Nr(l, -1, 1),
+        steer: Nr(this.pressedKeys.has("KeyA") || this.pressedKeys.has("ArrowLeft") || this.pressedKeys.has("KeyD") || this.pressedKeys.has("ArrowRight") || this.settings.steeringMode === "tilt" ? l : l * (this.settings.steerSens || 1), -1, 1),
         drs: h,
         ers: _ers,
         lookBack: _rear,

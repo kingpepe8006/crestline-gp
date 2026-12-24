@@ -1,4 +1,5 @@
 // gv(): builds the road and terrain for the selected track
+let _cloudSkip = false;
 function gv(i) {
   const _td = i.def || _TRK.spa,
     _tx = _td.textures,
@@ -502,8 +503,8 @@ function gv(i) {
   const _uCT = { value: 0 },
     _uCS = { value: 0.55 },
     _uWT = { value: 0 };
-  _hookCloudPuddle(s, _uCT, _uCS, _uWT, "spa-road-cp", !0);
-  _hookCloudPuddle(mt, _uCT, _uCS, _uWT, "spa-terr-cp", !1);
+  if (!_cloudSkip) _hookCloudPuddle(s, _uCT, _uCS, _uWT, "spa-road-cp", !0);
+  if (!_cloudSkip) _hookCloudPuddle(mt, _uCT, _uCS, _uWT, "spa-terr-cp", !1);
   const _stM = new Yt({
       map: _mkSpaStencilTex(_td.stencilText),
       transparent: !0,

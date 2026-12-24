@@ -831,6 +831,7 @@ class t_ {
       z,
       this.tiltExtrasEl,
       Ae,
+      this._buildTuneSettings(),
     ),
       jt.append(It, fe),
       (this.toastEl = document.createElement("div")),
@@ -891,6 +892,72 @@ class t_ {
   }
   setDrawerOpen(t) {
     ((this.drawerOpen = t), this.rootEl.classList.toggle("drawer-open", t));
+  }  _buildTuneSettings() {
+    const wrap = document.createElement("div");
+    wrap.className = "hud-setting-group";
+    const div = document.createElement("div");
+    div.className = "hud-setting-divider";
+    div.textContent = "TUNING";
+    wrap.appendChild(div);
+    this.tuneRows = [];
+    const mkRange = (key, label, min, max, step, fmt) => {
+      const row = document.createElement("div");
+      row.className = "hud-setting-group";
+      const head = document.createElement("div");
+      head.className = "hud-setting-label";
+      const val = document.createElement("span");
+      val.className = "tabular";
+      head.append(label, val);
+      const inp = document.createElement("input");
+      inp.type = "range";
+      inp.className = "hud-range";
+      inp.min = String(min);
+      inp.max = String(max);
+      inp.step = String(step);
+      inp.addEventListener("input", () => {
+        const v = Number.parseFloat(inp.value);
+        val.textContent = fmt(v);
+        this.callbacks.onUpdateSettings({ [key]: v });
+      });
+      row.append(head, inp);
+      this.tuneRows.push({ key, input: inp, val, fmt });
+      return row;
+    };
+    const mkToggle = (key, label) => {
+      const r = document.createElement("div");
+      r.className = "hud-toggle-row";
+      r.setAttribute("role", "switch");
+      r.setAttribute("tabindex", "0");
+      const nm = document.createElement("span");
+      nm.className = "hud-toggle-name";
+      nm.textContent = label;
+      const sw = document.createElement("span");
+      sw.className = "hud-switch";
+      r.append(nm, sw);
+      const flip = () => this.callbacks.onUpdateSettings({ [key]: !this.settings[key] });
+      r.addEventListener("click", flip);
+      r.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+      });
+      this.toggleRows.push({ row: r, key });
+      return r;
+    };
+    const list = document.createElement("div");
+    list.className = "hud-toggle-list";
+    list.append(
+      mkRange("camFov", "Camera FOV", 50, 78, 1, (v) => v + "°"),
+      mkRange("resScale", "Resolution Scale", 0.6, 1, 0.05, (v) => v.toFixed(2) + "×"),
+      mkRange("steerSens", "Steering Sensitivity", 0.5, 1.8, 0.1, (v) => v.toFixed(1) + "×"),
+      mkToggle("camShake", "Camera Shake"),
+      mkToggle("showMinimap", "Minimap"),
+    );
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "hud-seg-btn";
+    reset.textContent = "RESET DEFAULTS";
+    reset.addEventListener("click", () => this.callbacks.onUpdateSettings({ ...kn }));
+    wrap.append(list, reset);
+    return wrap;
   }
   syncSettingsDom() {
     for (const [e, n] of this.steerModeButtons)
@@ -903,6 +970,13 @@ class t_ {
       "is-hidden",
       this.settings.steeringMode !== "tilt",
     );
+    for (const _tr of this.tuneRows || []) {
+      const _tv = this.settings[_tr.key];
+      if (typeof _tv === "number") _tr.input.value = String(_tv);
+      _tr.val.textContent = _tr.fmt(typeof _tv === "number" ? _tv : 0);
+    }
+    const _mm = this.rootEl && this.rootEl.querySelector(".hud-minimap-wrap");
+    if (_mm) _mm.style.display = this.settings.showMinimap === false ? "none" : "";
     const t = this.settings.tiltSensitivity || 1;
     ((this.tiltSensRange.value = String(t)),
       (this.tiltSensValEl.textContent = `${t.toFixed(1)}×`));
